@@ -3,10 +3,10 @@ const states={pending:'Aguardando confirmação',confirmed:'Confirmado',cancelle
 const formatTime=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
 const pad=n=>String(n).padStart(2,'0')
 
-function calendar(root,{today,busy},onPick) {
+function calendar(root,{today,busy},onPick,multiple=false) {
   const occupied=new Set(busy)
   let month=new Date(today.slice(0,7)+'-01T12:00Z')
-  let choice=''
+  const choices=new Set()
   function draw(){
     const year=month.getUTCFullYear(),number=month.getUTCMonth()
     const prefix=year+'-'+pad(number+1)
@@ -26,12 +26,16 @@ function calendar(root,{today,busy},onPick) {
       button.classList.toggle('busy',occupied.has(day))
       button.disabled=day<today || occupied.has(day)
       button.setAttribute('aria-label',displayDay(day)+(occupied.has(day)?' · Ocupado':day<today?' · Data passada':' · Disponível'))
-      button.setAttribute('aria-pressed',String(day===choice))
+      button.setAttribute('aria-pressed',String(choices.has(day)))
       button.onclick=()=>{
-        grid.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false')
-        button.setAttribute('aria-pressed','true')
-        choice=day
-        onPick(day)
+        if(!multiple){
+          choices.clear()
+          grid.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed','false')
+        }
+        if(choices.has(day)) choices.delete(day)
+        else choices.add(day)
+        button.setAttribute('aria-pressed',String(choices.has(day)))
+        onPick(multiple?[...choices].sort():day)
       }
       grid.append(button)
     }
@@ -41,6 +45,7 @@ function calendar(root,{today,busy},onPick) {
     }
   }
   draw()
+  return ()=>{choices.clear();draw()}
 }
 
 export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
@@ -109,25 +114,54 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
   }
 
   async function inbox(){
-    const {items}=await api('inbox')
+    const [{items},availability]=await Promise.all([api('inbox'),api('availability')])
     if(location.hash!=='#agenda') return
     render(`<div class="row"><div><small>Painel do fotógrafo</small><h1>Agenda</h1></div>
-      <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="pill" id="reload-inbox">Atualizar</button></div></div>
+      <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="pill" id="check-email">Verificar e-mail</button><button class="pill" id="reload-inbox">Atualizar</button></div></div>
+      <p id="email-result" role="status" hidden></p>
       <div class="booking-layout"><div><h2>Disponibilidade</h2>
-      <form id="block-date"><label>Bloquear dia<input type="date" name="day" required></label><button class="action">Bloquear data</button></form>
+      <form id="block-date"><p>Selecione um ou mais dias para bloquear. Toque de novo para desmarcar.</p>
+        <div class="calendar" id="block-calendar"></div>
+        <div class="row"><p role="status" id="selection"></p><button type="button" class="text" id="clear-days">Limpar seleção</button></div>
+        <button type="submit" class="action">Bloquear datas</button></form>
       <div id="blocks"></div></div>
       <div><h2>Pedidos e conversas</h2><div id="requests"></div></div></div>`)
     find('#reload-inbox').onclick=inbox
+    find('#check-email').onclick=e=>busy(e.currentTarget,async()=>{
+      const result=find('#email-result')
+      result.hidden=false
+      result.textContent='Verificando conexão com a Zoho…'
+      try {result.textContent=(await api('verifyEmail')).notice}
+      catch(error){result.textContent=error.message}
+    })
     const block=find('#block-date')
-    block.onsubmit=e=>{
+    const submit=block.querySelector('[type=submit]'),clear=find('#clear-days')
+    let days=[]
+    function selectDays(values){
+      days=values
+      submit.disabled=!days.length || days.length>366
+      clear.disabled=!days.length
+      find('#selection').textContent=days.length>366?'Selecione até 366 dias.':
+        days.length===1?'1 data selecionada':days.length+' datas selecionadas'
+      submit.textContent=days.length===1?'Bloquear data':'Bloquear datas'
+    }
+    const reset=calendar(find('#block-calendar'),availability,selectDays,true)
+    selectDays([])
+    clear.onclick=()=>{reset();selectDays([])}
+    block.onsubmit=async e=>{
       e.preventDefault()
-      return busy(block.querySelector('button'),async()=>{
-        await api('blockDate',{day:block.elements.day.value})
+      if(submit.disabled) return
+      block.inert=true
+      try {
+        await api('blockDates',{days})
         await inbox()
-      })
+      } catch(error){notify(error.message)}
+      finally {block.inert=false}
     }
     const requests=find('#requests')
-    for(const item of items){
+    const blocks=items.filter(item=>item.status==='blocked' && item.day>=availability.today)
+      .sort((a,b)=>a.day.localeCompare(b.day))
+    for(const item of [...blocks,...items.filter(item=>item.status!=='blocked')]){
       if(item.status==='blocked'){
         const row=document.createElement('div')
         row.className='row blocked-day'
@@ -141,11 +175,12 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         continue
       }
       const link=document.createElement('a')
-      link.className='request-link'
+      link.className=item.status==='cancelled'?'request-link cancelled':'request-link'
       link.href='#pedido/'+item.id
       const last=item.photo_messages?.[0]
       link.innerHTML=`<small>${displayDay(item.day)} · ${states[item.status]}</small>
         <h3>${escapeHtml(item.name)} ↗</h3><p>${escapeHtml(item.details)}</p>
+        ${item.status==='cancelled'?'<p>Ver histórico · Somente leitura</p>':''}
         <span>${last?(last.sender==='client'?'Mensagem do cliente':'Resposta enviada')+' · '+formatTime.format(new Date(last.created_at)):'Novo pedido'}</span>`
       requests.append(link)
     }
@@ -200,16 +235,18 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     }
     function show({booking,messages}){
       find('#booking-status').textContent=states[booking.status]
+      form.hidden=booking.status==='cancelled'
       if(owner) {
         const controls=find('#booking-controls')
         controls.replaceChildren()
+        if(booking.status==='cancelled') controls.textContent='Histórico somente para leitura. O link do cliente foi encerrado.'
         for(const [status,title] of [['confirmed','Confirmar data'],['cancelled','Cancelar pedido']]){
           if(booking.status==='cancelled' || booking.status===status) continue
           const button=document.createElement('button')
           button.className=status==='confirmed'?'action':'pill'
           button.textContent=title
           button.onclick=()=>{
-            if(status==='cancelled' && !confirm('Cancelar este pedido e liberar a data, caso esteja confirmada?')) return
+            if(status==='cancelled' && !confirm('Encerrar o acesso do cliente e manter a data ocupada? Você poderá liberar o dia na agenda.')) return
             busy(button,async()=>{
               await api('bookingStatus',{id:value,status})
               await refresh()
@@ -238,8 +275,14 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     let revision=0
     async function refresh(){
       const request=++revision
-      const result=await api('thread',key)
-      if(panel.isConnected && request===revision) show(result)
+      try {
+        const result=await api('thread',key)
+        if(panel.isConnected && request===revision) show(result)
+      } catch(error){
+        if(!owner && panel.isConnected && request===revision && error.message.includes('Pedido indisponível'))
+          render('<h1>Pedido indisponível</h1><a class="pill" href="#contato">Voltar ao contato</a>')
+        else throw error
+      }
     }
     find('#update-thread').onclick=e=>busy(e.currentTarget,refresh)
     const timer=setInterval(async()=>{

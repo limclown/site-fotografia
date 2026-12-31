@@ -377,7 +377,16 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 .agenda .calendar .days button{transition:color .18s,background-color .18s}
 .agenda .calendar .days button:enabled:focus-visible{outline-offset:0}
 .agenda #block-date{margin:0 0 16px}
-.agenda #block-date label{margin-top:0}
+#block-date .calendar{border:0;background:transparent;padding:0;max-width:none}
+#block-date p{font-size:14px}
+#block-date>p{margin:0 0 20px}
+#block-date .row{margin:12px 0}
+#block-date .action:disabled{opacity:.55;cursor:default}
+#block-date:not([inert]) .action:disabled::before{display:none}
+#block-date .days button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-3px}
+.agenda .request-link.cancelled{border-left:3px solid var(--accent)}
+.agenda .request-link.cancelled small{color:var(--ink)}
+.conversation #reply[hidden]{display:none}
 .agenda input{min-width:0}
 .agenda .messages>div{flex-shrink:0}
 .agenda .conversation textarea{max-width:100%}

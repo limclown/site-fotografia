@@ -55,8 +55,9 @@ const bookings=[],messages=[]
 const db = {
   busyDates:(start,end='9999-12-31')=>bookings.filter(b=>b.day>=start && b.day<=end && ['confirmed','blocked'].includes(b.status)).map(b=>b.day),
   createBooking(data){
-    if(data.status==='blocked' && this.busyDates(data.day,data.day).length) throw Error('Data ocupada.')
-    bookings.unshift({id:randomUUID(),status:'pending',created_at:new Date().toISOString(),...data})
+    const rows=Array.isArray(data)?data:[data]
+    if(rows.some(row=>this.busyDates(row.day,row.day).length)) throw Error('Data ocupada.')
+    for(const row of rows) bookings.unshift({id:randomUUID(),status:'pending',created_at:new Date().toISOString(),...row})
     return {}
   },
   inbox:()=>bookings.map(({access_hash,...item})=>({...item,photo_messages:messages.filter(m=>m.booking_id===item.id).slice(-1)})),
@@ -64,6 +65,8 @@ const db = {
   updateBooking(item,status){
     if(status==='confirmed' && this.busyDates(item.day,item.day).length) throw Error('Data ocupada.')
     item.status=status
+    if(status==='cancelled' && !this.busyDates(item.day,item.day).length)
+      this.createBooking({day:item.day,status:'blocked'})
   },
   unblock:id=>{const i=bookings.findIndex(b=>b.id===id && b.status==='blocked');if(i>=0) bookings.splice(i,1)},
   messages:id=>messages.filter(m=>m.booking_id===id),
@@ -93,6 +96,7 @@ const db = {
     await saveEdits()
   },
   login:()=>({token}),
+  verifyEmail:()=>({connected:false,notice:'A conexão com a Zoho está disponível em produção.'}),
   requireOwner(value){if (value!==token) throw new Error('Entre novamente no painel.')},
   create(data){albums.unshift(data);return save(data)},
   update(id,data){

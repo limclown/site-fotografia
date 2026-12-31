@@ -22,6 +22,12 @@ As migrações são compatíveis com a versão anterior da API. A sincronizaçã
 
 ## Avisos da agenda
 
+Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem enviar mensagens. Para confirmar a entrega, confira o recebimento dos avisos em um agendamento autorizado.
+
+O painel exige o e-mail e a senha do fotógrafo. Em **Disponibilidade**, selecione dias em um ou mais meses e confirme o bloqueio em lote. Se um deles já estiver ocupado, o lote inteiro será recusado. O cliente solicita um dia por pedido.
+
+Ao cancelar um pedido, o link do cliente perde o acesso. O fotógrafo pode ler o histórico no painel. A migração `20261231230000_cancelamento_agenda.sql` mantém os dias cancelados ocupados, inclusive nos pedidos futuros já cancelados. **Liberar dia** permite novos pedidos e preserva a conversa arquivada.
+
 Na Vercel, configure `ZOHO_SMTP_PASSWORD` como segredo de produção com a senha de aplicativo de `pics@limclown.com.br`. O servidor usa a porta 465 com TLS e o host `smtppro.zoho.com`. Se o painel da conta indicar outro servidor, defina `ZOHO_SMTP_HOST` com o host informado pela Zoho. Publique novamente após salvar as variáveis.
 
 O fotógrafo recebe o link do pedido e o cliente recebe o link privado da conversa. A cada resposta do fotógrafo, o cliente recebe um aviso para consultar a conversa. Se o envio falhar, a solicitação ou mensagem continua salva e o site avisa quem a enviou.

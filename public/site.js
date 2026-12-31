@@ -310,8 +310,8 @@ document.onkeydown=e=>{
   else if($('.hero .bar:not([hidden])')) $(dir===1?'.hero .next':'.hero .prev').click()
 }
 
-function form(title,description,fields,submit,onSubmit) {
-  app.innerHTML=`<section><form><h1>${title}</h1><p>${description}</p>${fields}<button class="action">${submit} ${arrow}</button></form></section>`+footer
+function form(title,description,fields,submit,onSubmit,links=footer) {
+  app.innerHTML=`<section><form><h1>${title}</h1><p>${description}</p>${fields}<button class="action">${submit} ${arrow}</button></form></section>`+links
   $('form').onsubmit=async e=>{
     e.preventDefault()
     const button=e.currentTarget.querySelector('button')
@@ -368,14 +368,14 @@ async function optimizeGallery(item,button) {
   return {skipped,failed}
 }
 async function admin(){
-  if(!token) return form('Painel',local?'Demonstração local com acesso direto.':email,
-    local?'':'<label>Senha<input name="password" type="password" autocomplete="current-password" required></label>',
+  if(!token) return form('Painel',local?'Demonstração local com acesso direto.':'Acesso do fotógrafo',
+    local?'':'<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label>',
     'Entrar',async data=>{
       token=(await api('login',data)).token
       sessionStorage.setItem('owner',token)
       if(location.hash.startsWith('#pedido/')) return route()
       await admin()
-    })
+    },'')
   let items
   try{items=await api('list')}catch(error){logout();throw error}
   app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#agenda">Agenda e mensagens</a><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
