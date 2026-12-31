@@ -121,6 +121,7 @@ function heading(title){
 const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><a href="#painel">Painel do fotógrafo</a></footer>`
 const pad = n=>String(n).padStart(2,'0')
 const essayLink=(item,index)=>'#ensaio/'+(item.id?encodeURIComponent(item.id):index)
+const albumCover=album=>album.photos[album.coverIndex]||album.photos[0]
 function home(){
   if(!albums.length) {
     app.innerHTML=`<section><small>Fotografia</small><h1>Portfólio</h1><p>${catalogUnavailable?'Portfólio indisponível no momento.':'Nenhum ensaio publicado no momento.'}</p></section>`+footer
@@ -143,7 +144,7 @@ function home(){
     if(next===current && $('.print img')) return
     current=next
     const item=albums[single?0:current]
-    const cover=single?slides[current]:item.photos[0]
+    const cover=single?slides[current]:albumCover(item)
     const href=essayLink(item,single?0:current)
     $('.print').href=href
     $('.print').innerHTML=visual(cover,item.title,'hero')
@@ -158,7 +159,7 @@ function home(){
     if(!strip.children.length || !strip.querySelector('[data-slide="'+current+'"]')) {
       const start=Math.floor(current/6)*6
       strip.innerHTML=slides.slice(start,start+6).map((entry,i)=>
-        `<button class="thumb" data-slide="${start+i}" aria-label="${single?'Foto '+(start+i+1):escapeHtml(entry.title)}">${visual(single?entry:entry.photos[0],'','thumb')}</button>`).join('')
+        `<button class="thumb" data-slide="${start+i}" aria-label="${single?'Foto '+(start+i+1):escapeHtml(entry.title)}">${visual(single?entry:albumCover(entry),'','thumb')}</button>`).join('')
       for(const btn of strip.children) btn.onclick=()=>slide(Number(btn.dataset.slide))
     }
     for(const btn of strip.children) {
@@ -176,7 +177,7 @@ function home(){
   $('.hero .prev').onclick=()=>slide(current-1)
   $('.hero .next').onclick=()=>slide(current+1)
   if(slides.length>1) enableSwipe($('.print'),step=>slide(current+step))
-  slide(current)
+  slide(single?albums[0].coverIndex||0:current)
 }
 function portfolio(){
   app.innerHTML=`<section><small>Fotografia</small><h1>Portfólio</h1><div class="tools"></div><div class="grid"></div></section>`+footer
@@ -189,7 +190,7 @@ function portfolio(){
       $('.tools .action')?.classList.remove('action')
       button.classList.add('action')
       $('.grid').innerHTML=albums.map((a,i)=>category==='Todos'||category===a.category?
-        `<a class="tile" href="${essayLink(a,i)}"><span class="picture">${visual(a.photos[0],a.title)}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('') || '<p>Nenhum ensaio publicado nesta categoria.</p>'
+        `<a class="tile" href="${essayLink(a,i)}"><span class="picture">${visual(albumCover(a),a.title)}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('') || '<p>Nenhum ensaio publicado nesta categoria.</p>'
       applyTone($('.grid .picture img'))
     }
   }
@@ -568,7 +569,8 @@ async function portfolioEditor() {
   for(const page of pages.filter(p=>!p.deletedAt)) {
     const card=document.createElement('article')
     card.className='portfolio-card'
-    card.innerHTML=`<div class="picture">${page.photos[0]?visual(page.photos[0],page.title):''}</div>
+    const cover=page.photos.find(photo=>photo.cover)||page.photos[0]
+    card.innerHTML=`<div class="picture">${cover?visual(cover,page.title):''}</div>
       <small>${page.hidden?'Oculta':'Visível'} · ${page.photos.length} fotos</small><h3>${escapeHtml(page.title)}</h3>
       <p>${escapeHtml(page.category)}</p><div class="tools"><button class="pill edit-page">Editar página</button><button class="text danger delete-page">Excluir página</button>
       ${!page.hidden && page.photos.length?`<a class="text" href="${essayLink({id:page.key})}">Ver página</a>`:''}</div>`
@@ -599,8 +601,94 @@ async function deletePortfolioPage(page) {
   try{await api('deletePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página movida para a lixeira.')}
   catch(error){notify(error.message)}
 }
+function enablePhotoSorting(list,photos) {
+  const rows=Array.from(list.children)
+  const status=$('#photo-order-status')
+  function updateRows() {
+    const cover=photos.findIndex(photo=>photo.cover)
+    rows.forEach((row,index)=>{
+      const selected=index===Math.max(0,cover)
+      row.querySelector('strong').textContent='Foto '+pad(index+1)
+      row.querySelector('.up').disabled=index===0
+      row.querySelector('.down').disabled=index===rows.length-1
+      const button=row.querySelector('.set-cover')
+      button.textContent=selected?'★ Capa':'Definir capa'
+      button.setAttribute('aria-pressed',String(selected))
+      row.classList.toggle('is-cover',selected)
+      row.querySelector('.drag-photo').setAttribute('aria-label','Arrastar foto '+(index+1))
+    })
+  }
+  function move(row,to) {
+    const from=rows.indexOf(row)
+    if(from===to || to<0 || to>=rows.length) return
+    const anchor=from<to?rows[to].nextSibling:rows[to]
+    list.insertBefore(row,anchor)
+    rows.splice(from,1)
+    rows.splice(to,0,row)
+    photos.splice(to,0,photos.splice(from,1)[0])
+    updateRows()
+    status.textContent='Foto movida para a posição '+(to+1)+'.'
+  }
+  for(const row of rows) {
+    const handle=row.querySelector('.drag-photo')
+    row.querySelector('.set-cover').onclick=()=>{
+      for(const [index,photo] of photos.entries()) photo.cover=rows[index]===row
+      updateRows()
+      status.textContent='Foto '+(rows.indexOf(row)+1)+' definida como capa.'
+    }
+    for(const [selector,step] of [['.up',-1],['.down',1]]) {
+      row.querySelector(selector).onclick=()=>{
+        move(row,rows.indexOf(row)+step)
+        const button=row.querySelector(selector)
+        const focus=button.disabled?row.querySelector(step===1?'.up':'.down'):button
+        focus.focus({preventScroll:true})
+        row.scrollIntoView({block:'nearest'})
+      }
+    }
+    handle.onpointerdown=event=>{
+      if(!event.isPrimary || event.button!==0 || handle.disabled || rows.length<2) return
+      handle.setPointerCapture(event.pointerId)
+      const origin=handle.getBoundingClientRect()
+      let y=event.clientY,target=row,frame
+      function position() {
+        if(!list.isConnected) return
+        const speed=y<56 ? -12 : y>innerHeight-56 ? 12 : 0
+        if(speed) window.scrollBy({top:speed,behavior:'instant'})
+        const bounds=list.getBoundingClientRect()
+        const hit=document.elementFromPoint(bounds.left+bounds.width/2,Math.max(1,Math.min(y,innerHeight-1)))
+        const over=hit?.closest('.portfolio-photo-row')
+        const next=y<bounds.top?rows[0]:y>bounds.bottom?rows.at(-1):over
+        if(next && next.parentElement===list && next!==target) {
+          target.classList.remove('drop-before','drop-after')
+          target=next
+          if(target!==row) target.classList.add(rows.indexOf(target)<rows.indexOf(row)?'drop-before':'drop-after')
+        }
+        handle.style.translate='0 '+(y-event.clientY+origin.top-row.querySelector('.photo-grip').getBoundingClientRect().top)+'px'
+        if(speed) frame=requestAnimationFrame(position)
+      }
+      handle.onpointermove=e=>{
+        if(e.pointerId!==event.pointerId) return
+        y=e.clientY
+        row.classList.add('sorting')
+        cancelAnimationFrame(frame)
+        position()
+      }
+      function end(e) {
+        if(e.pointerId!==event.pointerId) return
+        cancelAnimationFrame(frame)
+        handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=null
+        row.classList.remove('sorting')
+        handle.style.removeProperty('translate')
+        target.classList.remove('drop-before','drop-after')
+        if(e.type==='pointerup') move(row,rows.indexOf(target))
+      }
+      handle.onpointerup=handle.onlostpointercapture=end
+    }
+  }
+  updateRows()
+}
 function editPortfolioPage(page,pages,pool) {
-  const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||''}))}:
+  const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||'',cover:!!p.cover}))}:
     {title:'',category:'',description:'',position:Math.min(9999,Math.max(-1,...pages.map(p=>p.position))+1),hidden:false,photos:[]}
   const byRef=new Map(pool.map(p=>[p.ref,p]))
   for(const item of pages) for(const photo of item.photos) {
@@ -644,9 +732,10 @@ function editPortfolioPage(page,pages,pool) {
       <label>Descrição<textarea name="description" maxlength="1000" rows="4">${escapeHtml(draft.description)}</textarea></label>
       <label>Ordem no portfólio<input name="position" type="number" min="0" max="9999" required value="${draft.position}"></label>
       <label class="inline-check"><input name="hidden" type="checkbox" ${draft.hidden?'checked':''}> Ocultar página do público</label>
-      <h2>Fotos da página</h2><p>A primeira foto será a capa. Use as setas para alterar a ordem.</p>
+      <h2>Fotos da página</h2><p>Arraste as miniaturas ou use as setas para ordenar as fotos. Escolha a capa em “Definir capa”.</p>
       <label>Enviar fotos do computador<input id="portfolio-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
       <p>JPEG, PNG ou WebP de até 50 MB por foto. Salve a página para publicar as alterações.</p>
+      <div id="photo-order-status" role="status"></div>
       <div id="edit-photos"></div><div class="tools"><label>Adicionar foto existente<select id="pool-select"></select></label>
       <button type="button" class="pill" id="add-pool">Adicionar foto</button></div>
       <div class="tools"><button class="action" type="submit">Salvar página</button><button class="pill" type="button" id="cancel-page">Cancelar</button>
@@ -658,15 +747,14 @@ function editPortfolioPage(page,pages,pool) {
       if(!photo) continue
       const row=document.createElement('div')
       row.className='portfolio-photo-row'
-      row.innerHTML=`<div class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</div>
-        <div><strong>Foto ${pad(index+1)}${index===0?' · Capa':''}</strong><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(entry.alt)}"></label></div>
-        <div class="tools"><button type="button" class="pill up" aria-label="Mover para cima" ${index===0?'disabled':''}>↑</button>
+      row.innerHTML=`<div class="photo-grip"><button class="drag-photo" type="button" tabindex="-1"><span class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</span></button></div>
+        <div><strong>Foto ${pad(index+1)}</strong><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(entry.alt)}"></label></div>
+        <div class="tools"><button type="button" class="pill set-cover">Definir capa</button>
+        <button type="button" class="pill up" aria-label="Mover para cima" ${index===0?'disabled':''}>↑</button>
         <button type="button" class="pill down" aria-label="Mover para baixo" ${index===draft.photos.length-1?'disabled':''}>↓</button>
         <button type="button" class="text remove-photo">Remover</button></div>`
       row.querySelector('input').oninput=e=>{entry.alt=e.target.value}
-      row.querySelector('.up').onclick=()=>{sync();[draft.photos[index-1],draft.photos[index]]=[draft.photos[index],draft.photos[index-1]];render()}
-      row.querySelector('.down').onclick=()=>{sync();[draft.photos[index],draft.photos[index+1]]=[draft.photos[index+1],draft.photos[index]];render()}
-      row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(index,1);render()}
+      row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(draft.photos.indexOf(entry),1);render()}
       list.append(row)
       if(photo.path && !photo.src && !photo.variants?.medium && !photo.variants?.small) {
         const picture=row.querySelector('.picture')
@@ -675,6 +763,7 @@ function editPortfolioPage(page,pages,pool) {
         previewObserver.observe(picture)
       }
     }
+    enablePhotoSorting(list,draft.photos)
     const used=new Set(draft.photos.map(p=>p.ref))
     select.append(new Option('Selecione uma foto',''))
     for(const [index,photo] of pool.entries()) if(!used.has(photo.ref)) select.append(new Option(photo.sourceTitle+' · Foto '+pad(photo.number),String(index)))

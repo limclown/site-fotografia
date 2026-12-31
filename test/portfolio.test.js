@@ -25,6 +25,23 @@ test('Editor ordena, oculta e reutiliza somente fotos publicadas',()=>{
   assert.throws(()=>preparePortfolioEdit({...draft,photos:[{ref:'privada/segredo.jpeg',alt:''}]},initial,[]))
   assert.throws(()=>preparePortfolioEdit({...draft,photos:[...draft.photos,...draft.photos]},initial,[]))
 })
+test('A capa acompanha a foto escolhida e não altera a sequência pública',()=>{
+  const initial=buildPortfolio(curated,galleries,[],photos)
+  const first={ref:curated[0].photos[0].src,alt:'Palco'}
+  const cover={...draft.photos[0],cover:true}
+  function publish(entries) {
+    const edit=preparePortfolioEdit({...draft,photos:entries},initial,[])
+    const updated=buildPortfolio(curated,galleries,[edit],photos)
+    return publicPortfolio(updated.pages).find(p=>p.id===edit.page_key)
+  }
+  const album=publish([first,cover])
+  assert.equal(album.coverIndex,1)
+  assert.equal(album.photos[0].src,first.ref)
+  assert.equal(album.photos[album.coverIndex].path,cover.ref)
+  assert.equal(publish([cover,first]).coverIndex,0)
+  assert.equal(publish([first]).coverIndex,0)
+  assert.throws(()=>publish([{...first,cover:true},cover]))
+})
 test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálogo',async()=>{
   const edits=[]
   const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,portfolioAssets:()=>[],
