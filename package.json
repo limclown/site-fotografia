@@ -1,0 +1,7 @@
+{
+  "name": "limclown-fotos",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "node dev.js", "test": "node --test" },
+  "engines": { "node": ">=22" }
+}
