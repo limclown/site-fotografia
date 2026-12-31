@@ -7,6 +7,7 @@ Portfólio pessoal do Limclown, com seleção e entrega de fotos. O contato é p
 - Execute as tarefas com **gpt-6-luna** no nível Máximo (`max`). Verifique o resultado com **gpt-6.2-sol** no nível Médio (`medium`). Registre qualquer etapa que o ambiente impedir.
 - Trabalhe em `D:\Sites\Site de fotos`, com os arquivos temporários em `.local`. Use apenas o repositório `limclown/site-fotografia` e os projetos exclusivos do Limclown.
 - Teste o fluxo alterado, publique pela branch `main` e confira a versão no domínio do Limclown.
+- Quando restar cerca de 2% do contexto ou da cota de tokens, registre em `RETOMAR.md` na raiz do projeto um prompt com o pedido, o estado local, a versão publicada, os testes, os bloqueios e o próximo passo. Omita credenciais, códigos e links privados. Pause até a cota retornar a 100%. Se o ambiente não mostrar os percentuais, informe a limitação e peça ao usuário que sinalize a renovação.
 
 ## Prévia local
 

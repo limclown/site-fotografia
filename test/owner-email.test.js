@@ -65,6 +65,10 @@ test('O servidor entrega o código só ao fotógrafo e só abre a sessão do pro
   const input={action:'requestLoginCode',email:photographer,to:'extra@example.org'}
   await handle(db,{...input,email:'outro@example.org'})
   assert.equal(calls.length,0)
+  account.email_confirmed_at=null
+  await assert.rejects(handle(db,input),/cadastro/)
+  assert.equal(messages.length,0)
+  account.email_confirmed_at='2026-01-01'
   assert.deepEqual(await handle(db,input),{requested:true})
   assert.equal(messages[0].to.address,photographer)
   assert.ok(messages[0].text.includes('12345678'))
