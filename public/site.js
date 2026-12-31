@@ -401,7 +401,11 @@ function ownerLogin(){
       back.type='button'
       back.className='text login-option'
       back.textContent='Voltar ao login'
-      back.onclick=ownerLogin
+      back.onclick=()=>{
+        ownerLogin()
+        $('input[name=email]').value=email
+        $('input[name=password]').focus()
+      }
       $('form').append(back)
       $('input[name=otp]').focus()
     } catch(error){notify(error.message)}
