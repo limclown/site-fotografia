@@ -30,6 +30,8 @@ As miniaturas aparecem sem nomes ou legendas abaixo das fotos. Os downloads do c
 
 Em **Painel do fotógrafo → Editar páginas do portfólio**, é possível alterar título, categoria, descrição, capa, ordem e visibilidade. O editor também cria páginas com fotos já publicadas. As galerias privadas permanecem independentes.
 
+O botão **Excluir página** move qualquer página para a lixeira do portfólio. A página deixa de aparecer no site e pode ser restaurada pelo painel. As fotos e galerias de origem são preservadas.
+
 As variantes do acervo estático estão em `public/fotos/responsivas`. Para regenerá-las após alterar os arquivos de `public/fotos`, instale o Playwright no ambiente de desenvolvimento e execute `node scripts/build-photo-variants.mjs`. No Windows, o script usa o Edge instalado.
 
 O acervo inicial usa fotos do perfil [@limclown](https://www.instagram.com/limclown/). Galerias publicadas pelo painel aparecem junto à seleção inicial. Os critérios visuais, as fontes e as regras do sistema estão em [REGRAS.md](REGRAS.md).

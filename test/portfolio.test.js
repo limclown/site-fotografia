@@ -38,3 +38,23 @@ test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálo
   await handle(db,{action:'removePortfolioPage',key},'owner')
   assert.equal((await handle(db,{action:'catalog'})).some(p=>p.id===key),false)
 })
+test('A lixeira remove páginas públicas e restaura a edição sem apagar origens',async()=>{
+  const edits=[]
+  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,
+    requireOwner(token){if(token!=='owner') throw Error('Acesso negado')},
+    savePortfolioEdit(edit){const i=edits.findIndex(e=>e.page_key===edit.page_key);if(i<0) edits.push(edit);else edits[i]=edit}}
+  await handle(db,{action:'savePortfolioPage',...draft,key:'curated:musica',photos:[{ref:'fotos/guitarra.jpg',alt:'Capa'}]},'owner')
+  const {key}=await handle(db,{action:'savePortfolioPage',...draft},'owner')
+  for(const page of ['curated:musica','gallery:publicada',key]) {
+    await assert.rejects(handle(db,{action:'deletePortfolioPage',key:page}))
+    await handle(db,{action:'deletePortfolioPage',key:page},'owner')
+    assert.equal((await handle(db,{action:'catalog'})).some(p=>p.id===page),false)
+    assert.ok((await handle(db,{action:'portfolioEditor'},'owner')).pages.find(p=>p.key===page).deletedAt)
+  }
+  assert.equal(galleries[0].published,true)
+  await assert.rejects(handle(db,{action:'savePortfolioPage',...draft,key},'owner'))
+  for(const page of ['curated:musica','gallery:publicada',key]) await handle(db,{action:'restorePortfolioPage',key:page},'owner')
+  const visible=await handle(db,{action:'catalog'})
+  assert.equal(visible.find(p=>p.id==='curated:musica').title,'Nova página')
+  assert.ok(visible.some(p=>p.id==='gallery:publicada') && visible.some(p=>p.id===key))
+})

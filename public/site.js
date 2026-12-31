@@ -1,4 +1,3 @@
-import {collection} from './acervo.js'
 import {mountPhotoImage,staticPhotoVariants} from './photo-delivery.js'
 import {processPhoto} from './photo-processing.js'
 
@@ -9,7 +8,8 @@ const email = 'pics@limclown.com.br'
 const local = location.hostname === '127.0.0.1'
 const arrow = '<svg width="23" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 9h21m-8-8 8 8-8 8"/></svg>'
 const instagram='https://www.instagram.com/limclown/'
-let albums = collection
+let albums = []
+let catalogUnavailable = false
 let current = 0
 let timeout
 let token = sessionStorage.getItem('owner')
@@ -121,7 +121,7 @@ const pad = n=>String(n).padStart(2,'0')
 const essayLink=(item,index)=>'#ensaio/'+(item.id?encodeURIComponent(item.id):index)
 function home(){
   if(!albums.length) {
-    app.innerHTML='<section><small>Fotografia</small><h1>Portfólio</h1><p>Nenhum ensaio publicado no momento.</p></section>'+footer
+    app.innerHTML=`<section><small>Fotografia</small><h1>Portfólio</h1><p>${catalogUnavailable?'Portfólio indisponível no momento.':'Nenhum ensaio publicado no momento.'}</p></section>`+footer
     return
   }
   current=(current+albums.length)%albums.length
@@ -525,18 +525,42 @@ async function portfolioEditor() {
   const {pages,pool}=await api('portfolioEditor')
   app.innerHTML=`<section><div class="row"><div><small>Painel do fotógrafo</small><h1>Páginas do portfólio</h1></div>
     <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="action" id="new-page">Nova página +</button></div></div>
-    <p>Edite os textos, a ordem e as fotos das páginas publicadas.</p><div id="portfolio-pages" class="grid"></div></section>`+footer
+    <p>Edite os textos, a ordem e as fotos das páginas publicadas.</p><div id="portfolio-pages" class="grid"></div>
+    <div id="portfolio-trash"></div></section>`+footer
   $('#new-page').onclick=()=>editPortfolioPage(null,pages,pool)
-  for(const page of pages) {
+  for(const page of pages.filter(p=>!p.deletedAt)) {
     const card=document.createElement('article')
     card.className='portfolio-card'
     card.innerHTML=`<div class="picture">${page.photos[0]?visual(page.photos[0],page.title):''}</div>
       <small>${page.hidden?'Oculta':'Visível'} · ${page.photos.length} fotos</small><h3>${escapeHtml(page.title)}</h3>
-      <p>${escapeHtml(page.category)}</p><div class="tools"><button class="pill edit-page">Editar página</button>
+      <p>${escapeHtml(page.category)}</p><div class="tools"><button class="pill edit-page">Editar página</button><button class="text danger delete-page">Excluir página</button>
       ${!page.hidden && page.photos.length?`<a class="text" href="${essayLink({id:page.key})}">Ver página</a>`:''}</div>`
     card.querySelector('.edit-page').onclick=()=>editPortfolioPage(page,pages,pool)
+    card.querySelector('.delete-page').onclick=()=>deletePortfolioPage(page)
     $('#portfolio-pages').append(card)
   }
+  const deleted=pages.filter(p=>p.deletedAt)
+  if(deleted.length) {
+    const trash=$('#portfolio-trash')
+    trash.innerHTML='<h2>Lixeira</h2><p>Estas páginas estão fora do portfólio público.</p>'
+    for(const page of deleted) {
+      const row=document.createElement('div')
+      row.className='row trash-row'
+      const title=document.createElement('span');title.textContent=page.title
+      const restore=document.createElement('button');restore.className='pill';restore.textContent='Restaurar página'
+      restore.onclick=async()=>{
+        restore.disabled=true
+        try{await api('restorePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página restaurada.')}
+        catch(error){notify(error.message);restore.disabled=false}
+      }
+      row.append(title,restore);trash.append(row)
+    }
+  }
+}
+async function deletePortfolioPage(page) {
+  if(!confirm('Excluir a página “'+page.title+'” do portfólio? As fotos e galerias de origem serão preservadas.')) return
+  try{await api('deletePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página movida para a lixeira.')}
+  catch(error){notify(error.message)}
 }
 function editPortfolioPage(page,pages,pool) {
   const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||''}))}:
@@ -562,7 +586,8 @@ function editPortfolioPage(page,pages,pool) {
       <div id="edit-photos"></div><div class="tools"><label>Adicionar foto existente<select id="pool-select"></select></label>
       <button type="button" class="pill" id="add-pool">Adicionar foto</button></div>
       <div class="tools"><button class="action" type="submit">Salvar página</button><button class="pill" type="button" id="cancel-page">Cancelar</button>
-      ${page?`<button class="text" type="button" id="reset-page">${page.key.startsWith('custom:')?'Excluir página':'Restaurar página original'}</button>`:''}</div></form></section>`+footer
+      ${page?`<button class="text danger" type="button" id="delete-page">Excluir página</button>
+      ${!page.key.startsWith('custom:')?'<button class="text" type="button" id="reset-page">Restaurar página original</button>':''}`:''}</div></form></section>`+footer
     const list=$('#edit-photos'),select=$('#pool-select')
     for(const [index,entry] of draft.photos.entries()) {
       const photo=byRef.get(entry.ref)
@@ -589,8 +614,9 @@ function editPortfolioPage(page,pages,pool) {
       draft.photos.push({ref:photo.ref,alt:photo.alt||''});render()
     }
     $('#cancel-page').onclick=portfolioEditor
+    if($('#delete-page')) $('#delete-page').onclick=()=>deletePortfolioPage(page)
     if($('#reset-page')) $('#reset-page').onclick=async()=>{
-      if(!confirm(page.key.startsWith('custom:')?'Excluir esta página do portfólio?':'Restaurar a versão original desta página?')) return
+      if(!confirm('Restaurar a versão original desta página?')) return
       try{await api('removePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página atualizada.')}
       catch(error){notify(error.message)}
     }
@@ -608,7 +634,7 @@ function editPortfolioPage(page,pages,pool) {
   render()
 }
 async function refreshPortfolio() {
-  try{albums=await api('catalog')}catch{notify('Atualize a página para recarregar o portfólio.')}
+  try{albums=await api('catalog');catalogUnavailable=false}catch{albums=[];catalogUnavailable=true;notify('Atualize a página para recarregar o portfólio.')}
 }
 async function route(){
   if(viewer.open) viewer.close()
@@ -661,6 +687,6 @@ window.addEventListener('unhandledrejection',e=>notify(e.reason.message))
 try{
   const catalog=await api('catalog')
   if(Array.isArray(catalog)) albums=catalog
-}catch{ /* O acervo autoral permanece disponível se a API estiver fora do ar. */ }
+}catch{catalogUnavailable=true}
 window.onhashchange=route
 route()

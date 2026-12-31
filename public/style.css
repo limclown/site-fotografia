@@ -133,6 +133,7 @@ article{border-top:1px solid var(--line);padding:20px 0}
 .portfolio-editor .tools{margin-top:16px}
 .portfolio-editor .tools label{margin:0;flex:1;min-width:190px}
 .portfolio-card .picture{margin-bottom:12px}
+.trash-row{padding:12px 0;border-bottom:1px solid var(--line)}
 .essay-description{max-width:760px;font-size:1.1rem}
 button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.portfolio-photo-row{grid-template-columns:60px minmax(0,1fr)}.portfolio-photo-row .picture{width:60px}.portfolio-photo-row .tools{grid-column:2;margin:0}}
