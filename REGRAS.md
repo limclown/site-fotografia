@@ -18,6 +18,10 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
+- A exibição usa versões WebP de até 640 e 1.280 pixels conforme o espaço e a conexão. Na capa e no visualizador, a conexão rápida prioriza a versão de maior qualidade disponível. O visitante pode ativar Economia de dados ou carregar a qualidade máxima no visualizador.
+- Quando o navegador informa a conexão, a interface considera a velocidade e a economia de dados. Sem essa informação, observa o tempo de carregamento da imagem antes de tentar a versão maior. As fotos fora da área visível carregam sob demanda.
+- O arquivo enviado é preservado para download. Na entrega, a qualidade máxima usa o original. Para prévias, o site gera uma versão WebP de alta qualidade nas dimensões da foto quando o navegador consegue processá-la. O painel oferece otimização das fotos antigas.
+- As fotos aparecem sem nomes ou legendas abaixo das miniaturas. As descrições acessíveis ficam nos atributos das imagens. Os downloads individuais e o ZIP usam nomes numerados. Os nomes originais ficam disponíveis apenas para o processamento interno do fotógrafo.
 - As fotos iniciais são arquivos locais em `public/fotos`. As galerias apresentam descrições e links para os posts de origem disponíveis.
 
 ### Fontes da seleção inicial
@@ -35,13 +39,20 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 - O fotógrafo entra em `/#painel` com a conta cadastrada no Supabase Auth. O servidor valida o UID configurado em `OWNER_ID`.
 - Uma nova galeria começa privada. O fotógrafo informa título e categoria, escolhe entre seleção e entrega direta e envia JPEG, PNG ou WebP de até 50 MB por arquivo.
-- O navegador cria uma prévia JPEG de até 1.600 pixels no lado maior. O original é armazenado separadamente no bucket privado.
+- O navegador cria uma prévia JPEG de até 1.600 pixels no lado maior e versões WebP para exibição. O original é armazenado separadamente no bucket privado. Fotos muito grandes ou navegadores sem suporte à geração WebP podem ficar apenas com a prévia JPEG até a entrega.
 - O link privado contém um código aleatório. No modo com seleção, quem possui o link pode ver as prévias e enviar uma seleção. A última seleção salva substitui a anterior até a confirmação pelo fotógrafo.
 - Após confirmar a seleção, o fotógrafo envia as versões finais de cada foto ou usa os originais. O envio em lote associa arquivos selecionados pelo nome sem a extensão. A entrega só pode ser liberada quando todas as fotos escolhidas tiverem uma versão final.
 - No modo de entrega direta, o fotógrafo envia as fotos prontas e libera a entrega. Nos dois modos, o mesmo link do cliente oferece downloads individuais e um ZIP com todas as fotos entregues.
 - O fotógrafo pode editar o nome ou apagar a galeria. A exclusão desativa o link e remove fotos, prévias e registros relacionados. Se a remoção falhar, o painel permite tentar novamente.
 - O fotógrafo pode revogar o link e gerar outro. URLs assinadas já emitidas podem funcionar por até uma hora.
 - Publicar uma galeria no portfólio é uma ação explícita do fotógrafo. O público recebe as prévias. As fotos iniciais de `public/fotos` são públicas.
+
+## Edição do portfólio
+
+- O fotógrafo acessa **Editar páginas do portfólio** no painel. Pode alterar título, categoria, descrição, ordem e visibilidade, criar páginas e escolher fotos já disponíveis no portfólio.
+- A primeira foto é a capa. As setas alteram a ordem e a descrição acessível é usada por leitores de tela. Miniaturas não exibem legendas abaixo.
+- A edição do portfólio preserva os arquivos e as galerias privadas. Se uma galeria deixar de ser pública, suas fotos deixam de aparecer nas páginas que as referenciam.
+- O fotógrafo pode restaurar uma página de origem ou excluir uma página criada no editor.
 
 ## Banco e segurança
 

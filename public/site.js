@@ -1,4 +1,6 @@
 import {collection} from './acervo.js'
+import {mountPhotoImage,staticPhotoVariants} from './photo-delivery.js'
+import {processPhoto} from './photo-processing.js'
 
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
@@ -13,6 +15,28 @@ let timeout
 let token = sessionStorage.getItem('owner')
 let viewIndex, viewed, clientAlbum, chosen
 const tones=new Map(), toneRequests=new WeakMap()
+let photoQuality=localStorage.getItem('photoQuality')==='economy'?'economy':'auto'
+const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection
+const imageSettings=()=>({quality:photoQuality,connection,dpr:window.devicePixelRatio||1})
+function mountImages(root=document,force=false) {
+  root.querySelectorAll('img[data-photo]').forEach(img=>mountPhotoImage(img,{...imageSettings(),force}))
+  root.querySelectorAll('[data-data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(photoQuality==='economy')))
+}
+new MutationObserver(records=>{
+  for(const record of records) for(const node of record.addedNodes) {
+    if(node.nodeType!==1) continue
+    if(node.matches('img[data-photo]')) mountPhotoImage(node,imageSettings())
+    if(node.matches('[data-data-mode]')) node.setAttribute('aria-pressed',String(photoQuality==='economy'))
+    mountImages(node)
+  }
+}).observe(document.body,{childList:true,subtree:true})
+document.addEventListener('click',event=>{
+  if(!event.target.closest('[data-data-mode]')) return
+  photoQuality=photoQuality==='economy'?'auto':'economy'
+  localStorage.setItem('photoQuality',photoQuality)
+  mountImages(document,true)
+})
+connection?.addEventListener?.('change',()=>mountImages(document,true))
 
 function resetTone(target) {
   toneRequests.set(target,Symbol())
@@ -22,6 +46,10 @@ function applyTone(image,target=document.body) {
   const request=Symbol()
   toneRequests.set(target,request)
   if(!image) return resetTone(target)
+  if(!image.getAttribute('src')) {
+    image.addEventListener('load',()=>{if(toneRequests.get(target)===request) applyTone(image,target)},{once:true})
+    return
+  }
   const src=image.currentSrc || image.src
   if(!tones.has(src)) tones.set(src,new Promise(resolve=>{
     const sample=new Image()
@@ -78,27 +106,33 @@ async function api(action,data={}) {
   if(!result.ok) throw new Error(response?.error || 'Serviço indisponível.')
   return response
 }
-function visual(photo,alt='') {
+function visual(photo,alt='',view='grid') {
   if(!photo.src) return '<span class="unavailable">Prévia indisponível</span>'
-  return `<img class="visual" alt="${escapeHtml(photo.alt||alt)}" src="${escapeHtml(photo.src)}">`
+  const sources={src:photo.src,variants:photo.variants||staticPhotoVariants(photo.src)}
+  return `<img class="visual" alt="${escapeHtml(photo.alt||alt)}" data-view="${view}" data-photo="${escapeHtml(JSON.stringify(sources))}" loading="${view==='grid'||view==='thumb'?'lazy':'eager'}">`
 }
 function heading(title){
   const words=escapeHtml(title).split(' ')
   const last=words.pop()
   return words.join(' ')+' <em>'+last+'</em>'
 }
-const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><a href="#painel">Painel do fotógrafo</a></footer>`
+const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><button class="text" data-data-mode aria-pressed="false">Economia de dados</button><a href="#painel">Painel do fotógrafo</a></footer>`
 const pad = n=>String(n).padStart(2,'0')
+const essayLink=(item,index)=>'#ensaio/'+(item.id?encodeURIComponent(item.id):index)
 function home(){
+  if(!albums.length) {
+    app.innerHTML='<section><small>Fotografia</small><h1>Portfólio</h1><p>Nenhum ensaio publicado no momento.</p></section>'+footer
+    return
+  }
   current=(current+albums.length)%albums.length
   const item=albums[current]
   app.innerHTML=`<div class="hero">
-    <a class="print" href="#ensaio/${current}" aria-label="Abrir ensaio">${visual(item.photos[0],item.title)}</a>
+    <a class="print" href="${essayLink(item,current)}" aria-label="Abrir ensaio">${visual(item.photos[0],item.title,'hero')}</a>
     <div class="story"><div class="label">${escapeHtml(item.category)}</div>
     <h1>${heading(item.title)}</h1>
-    <a class="action" href="#ensaio/${current}">Ver fotos ${arrow}</a></div>
+    <a class="action" href="${essayLink(item,current)}">Ver fotos ${arrow}</a></div>
     <div class="bar">
-      <div class="strip">${albums.map((a,i)=>`<button class="thumb ${i===current?'active':''}" data-slide="${i}" aria-label="${escapeHtml(a.title)}">${visual(a.photos[0])}</button>`).join('')}</div>
+      <div class="strip">${albums.map((a,i)=>`<button class="thumb ${i===current?'active':''}" data-slide="${i}" aria-label="${escapeHtml(a.title)}">${visual(a.photos[0],'','thumb')}</button>`).join('')}</div>
       <div class="controls"><span>${pad(current+1)}</span><div class="track"><div style="width:${(current+1)*100/albums.length}%"></div></div><span>${pad(albums.length)}</span>
       <button class="prev circle" aria-label="Ensaio anterior">${arrow}</button><button class="next circle" aria-label="Próximo ensaio">${arrow}</button></div>
     </div></div>`+footer
@@ -123,7 +157,7 @@ function portfolio(){
       $('.tools .action')?.classList.remove('action')
       button.classList.add('action')
       $('.grid').innerHTML=albums.map((a,i)=>category==='Todos'||category===a.category?
-        `<a class="tile" href="#ensaio/${i}"><span class="picture">${visual(a.photos[0],a.title)}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('')
+        `<a class="tile" href="${essayLink(a,i)}"><span class="picture">${visual(a.photos[0],a.title)}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('') || '<p>Nenhum ensaio publicado nesta categoria.</p>'
       applyTone($('.grid .picture img'))
     }
   }
@@ -133,6 +167,7 @@ function gallery(a,client=false){
   clientAlbum=client?a:null
   chosen=new Set(a.selected)
   app.innerHTML=`<section><small>${escapeHtml(a.category)}</small><h1>${escapeHtml(a.title)}</h1>
+    ${a.description?`<p class="essay-description">${escapeHtml(a.description)}</p>`:''}
     <div class="row"><div class="tools"><span id="total"></span>
     ${client&&!a.delivered&&!a.preparing?'<button class="action" id="save">Enviar seleção</button>':''}
     ${client?'<button class="pill" id="refresh">Atualizar situação</button>':''}
@@ -140,10 +175,8 @@ function gallery(a,client=false){
     <a class="text" href="${client?'#cliente':'#portfolio'}">${client?'Trocar galeria':'Voltar ao portfólio'}</a></div>
     ${a.preparing?'<p>As fotos estão sendo preparadas pelo fotógrafo. Atualize esta página para acompanhar a entrega.</p>':''}
     <div class="grid">${a.photos.map((p,i)=>`<div class="tile"><button class="picture tile" data-open="${i}" aria-label="Ampliar foto ${i+1}">${visual(p,'Foto '+(i+1))}</button>
-    ${client&&!a.delivered&&!a.preparing?`<button class="heart" data-fav="${i}" aria-label="Selecionar foto ${i+1}"></button>`:''}
-    <div class="row"><p>${escapeHtml(p.alt||("Foto "+pad(i+1)))}</p>${p.post?`<a class="text" href="${instagram}p/${p.post}/" target="_blank" rel="noopener">Instagram ↗</a>`:""}${client&&a.delivered?`<button class="text" data-down="${i}">Baixar foto ↓</button>`:''}</div></div>`).join('')}</div></section>`+footer
+    ${client&&!a.delivered&&!a.preparing?`<button class="heart" data-fav="${i}" aria-label="Selecionar foto ${i+1}"></button>`:''}</div>`).join('')}</div></section>`+footer
   app.querySelectorAll('[data-open]').forEach(btn=>btn.onclick=()=>showPhoto(a,+btn.dataset.open))
-  app.querySelectorAll('[data-down]').forEach(btn=>btn.onclick=()=>download(+btn.dataset.down))
   app.querySelectorAll('[data-fav]').forEach(btn=>btn.onclick=()=>toggle(+btn.dataset.fav))
   applyTone($('.grid .picture img'))
   if($('#refresh')) $('#refresh').onclick=route
@@ -197,9 +230,24 @@ function showPhoto(a,i) {
   viewed=a
   viewIndex=(i+a.photos.length)%a.photos.length
   const pic=a.photos[viewIndex]
-  $('#frame').innerHTML=visual(pic,'Foto '+(viewIndex+1))
+  $('#frame').innerHTML=visual(pic,'Foto '+(viewIndex+1),'viewer')
   applyTone($('#frame img'),viewer)
   $('#caption').textContent=pad(viewIndex+1)+' / '+pad(a.photos.length)
+  if(pic.post) {
+    const link=document.createElement('a')
+    link.className='text';link.href=instagram+'p/'+encodeURIComponent(pic.post)+'/';link.target='_blank';link.rel='noopener'
+    link.textContent='Instagram ↗';$('#caption').append(link)
+  }
+  if(pic.variants?.full || staticPhotoVariants(pic.src)?.full) {
+    const quality=document.createElement('button')
+    quality.className='pill';quality.textContent='Carregar qualidade máxima'
+    quality.onclick=()=>{
+      const img=$('#frame img')
+      if(img) mountPhotoImage(img,{...imageSettings(),quality:'full',force:true})
+      quality.disabled=true
+    }
+    $('#caption').append(quality)
+  }
   if(clientAlbum) {
     const btn=document.createElement('button')
     btn.className='pill'
@@ -234,31 +282,40 @@ function form(title,description,fields,submit,onSubmit) {
     finally{button.disabled=false}
   }
 }
-async function preview(file) {
-  const image=await createImageBitmap(file)
-  const scale=Math.min(1,1600/Math.max(image.width,image.height))
-  const canvas=document.createElement('canvas')
-  canvas.width=Math.max(1,Math.round(image.width*scale))
-  canvas.height=Math.max(1,Math.round(image.height*scale))
-  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
-  image.close()
-  return new Promise((resolve,reject)=>canvas.toBlob(blob=>{
-    if(blob) resolve(blob)
-    else reject(new Error('Falha ao criar a prévia.'))
-  },'image/jpeg',0.82))
+async function sendFile(ticket,body) {
+  const result=await fetch(ticket.url,{method:'PUT',body,headers:{'Content-Type':body.type}})
+  if(!result.ok) throw new Error('Falha ao enviar a foto.')
 }
 async function upload(album,files,button,source){
   for(const [i,file] of [...files].entries()){
     button.textContent='Enviando '+(i+1)+' de '+files.length
     if(file.size>52428800) throw new Error('Arquivo acima de 50 MB.')
-    const small=await preview(file)
-    const {path,original,thumbnail}=await api(source?'prepareFinal':'prepare',{id:album.id,type:file.type,source})
-    for(const [ticket,body] of [[original,file],[thumbnail,small]]){
-      const result=await fetch(ticket.url,{method:'PUT',body,headers:{'Content-Type':body.type}})
-      if(!result.ok) throw new Error('Falha ao enviar '+file.name)
-    }
+    const processed=await processPhoto(file)
+    const variants=['small','medium','full'].filter(key=>processed[key])
+    const {path,original,thumbnail,variants:tickets}=await api(source?'prepareFinal':'prepare',{id:album.id,type:file.type,source,variants})
+    await sendFile(original,file)
+    await sendFile(thumbnail,processed.thumbnail)
+    for(const key of variants) await sendFile(tickets[key],processed[key])
     await api(source?'attachFinal':'attach',{id:album.id,path,name:file.name,source})
   }
+}
+async function optimizeGallery(item,button) {
+  const photos=[...new Map([...item.photos,...(item.finals||[])].map(photo=>[photo.path,photo])).values()]
+  let skipped=0
+  for(const [index,photo] of photos.entries()) {
+    button.textContent='Otimizando '+(index+1)+' de '+photos.length
+    const {url,tickets}=await api('prepareDisplay',{id:item.id,path:photo.path})
+    const keys=Object.keys(tickets)
+    if(!keys.length) continue
+    const response=await fetch(url)
+    if(!response.ok) throw new Error('Não foi possível abrir o original.')
+    const blob=await response.blob(),processed=await processPhoto(blob,{thumbnail:false})
+    for(const key of keys) {
+      if(processed[key]) await sendFile(tickets[key],processed[key])
+      else skipped++
+    }
+  }
+  return skipped
 }
 async function admin(){
   if(!token) return form('Painel',local?'Demonstração local com acesso direto.':email,
@@ -270,7 +327,7 @@ async function admin(){
     })
   let items
   try{items=await api('list')}catch(error){logout();throw error}
-  app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
+  app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
     ${items.length?'':'Crie a primeira galeria para adicionar suas fotos.'}<div id="albums"></div></section>`+footer
   $('#out').onclick=logout
   for(const item of items){
@@ -316,6 +373,18 @@ async function admin(){
     find('.delivered').disabled=!item.delivered && !ready
     find('.published').disabled=item.mode==='selection' && !item.delivered
     const status=find('.selection-status')
+    if(item.photos.length) {
+      const optimize=document.createElement('button')
+      optimize.className='pill';optimize.textContent='Otimizar exibição de fotos antigas'
+      optimize.onclick=async()=>{
+        optimize.disabled=true
+        try {
+          const skipped=await optimizeGallery(item,optimize)
+          await admin();notify(skipped?'Algumas versões de alta resolução não puderam ser geradas.':'Exibição otimizada.')
+        } catch(error){notify(error.message);optimize.disabled=false;optimize.textContent='Tentar otimizar novamente'}
+      }
+      status.append(optimize)
+    }
     if(item.mode==='selection') {
       const text=document.createElement('p')
       text.textContent=item.confirmed_at ? 'Seleção confirmada · '+item.selected.length+' fotos' :
@@ -365,7 +434,7 @@ async function admin(){
           const row=document.createElement('div')
           row.className='final-row'
           const label=document.createElement('span')
-          label.textContent=photo.name+(final?' · Final pronta':' · Aguardando final')
+          label.textContent='Foto '+pad(item.photos.indexOf(photo)+1)+(final?' · Final pronta':' · Aguardando final')
           const uploadButton=document.createElement('button')
           uploadButton.className='pill'
           uploadButton.textContent=final?'Substituir final':'Enviar final'
@@ -424,8 +493,12 @@ async function admin(){
     item.photos.forEach((photo,i)=>{
       const btn=document.createElement('button')
       btn.className='tile'
+      btn.setAttribute('aria-label','Ampliar foto '+(i+1)+(item.selected.includes(photo.path)?', selecionada':''))
       btn.innerHTML='<span class="picture">'+visual(photo)+'</span>'
-      btn.append((item.selected.includes(photo.path)?'♥ ':'')+photo.name)
+      if(item.selected.includes(photo.path)) {
+        const mark=document.createElement('span')
+        mark.className='heart selection-mark';mark.textContent='♥';mark.setAttribute('aria-hidden','true');btn.append(mark)
+      }
       btn.onclick=()=>showPhoto(item,i)
       find('.grid').append(btn)
     })
@@ -435,6 +508,96 @@ function logout(){
   token=null
   sessionStorage.removeItem('owner')
   admin()
+}
+async function portfolioEditor() {
+  if(!token) {location.hash='painel';return}
+  const {pages,pool}=await api('portfolioEditor')
+  app.innerHTML=`<section><div class="row"><div><small>Painel do fotógrafo</small><h1>Páginas do portfólio</h1></div>
+    <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="action" id="new-page">Nova página +</button></div></div>
+    <p>Edite os textos, a ordem e as fotos das páginas publicadas.</p><div id="portfolio-pages" class="grid"></div></section>`+footer
+  $('#new-page').onclick=()=>editPortfolioPage(null,pages,pool)
+  for(const page of pages) {
+    const card=document.createElement('article')
+    card.className='portfolio-card'
+    card.innerHTML=`<div class="picture">${page.photos[0]?visual(page.photos[0],page.title):''}</div>
+      <small>${page.hidden?'Oculta':'Visível'} · ${page.photos.length} fotos</small><h3>${escapeHtml(page.title)}</h3>
+      <p>${escapeHtml(page.category)}</p><div class="tools"><button class="pill edit-page">Editar página</button>
+      ${!page.hidden && page.photos.length?`<a class="text" href="${essayLink({id:page.key})}">Ver página</a>`:''}</div>`
+    card.querySelector('.edit-page').onclick=()=>editPortfolioPage(page,pages,pool)
+    $('#portfolio-pages').append(card)
+  }
+}
+function editPortfolioPage(page,pages,pool) {
+  const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||''}))}:
+    {title:'',category:'',description:'',position:Math.min(9999,Math.max(-1,...pages.map(p=>p.position))+1),hidden:false,photos:[]}
+  const byRef=new Map(pool.map(p=>[p.ref,p]))
+  function sync() {
+    const fields=$('#portfolio-form').elements
+    draft.title=fields.namedItem('title').value
+    draft.category=fields.namedItem('category').value
+    draft.description=fields.namedItem('description').value
+    draft.position=Number(fields.namedItem('position').value)
+    draft.hidden=fields.namedItem('hidden').checked
+  }
+  function render() {
+    app.innerHTML=`<section><small>Painel do fotógrafo</small><h1>${page?'Editar página':'Nova página'}</h1>
+      <form id="portfolio-form" class="portfolio-editor">
+      <label>Título<input name="title" required maxlength="60" value="${escapeHtml(draft.title)}"></label>
+      <label>Categoria<input name="category" required maxlength="30" value="${escapeHtml(draft.category)}"></label>
+      <label>Descrição<textarea name="description" maxlength="1000" rows="4">${escapeHtml(draft.description)}</textarea></label>
+      <label>Ordem no portfólio<input name="position" type="number" min="0" max="9999" required value="${draft.position}"></label>
+      <label class="inline-check"><input name="hidden" type="checkbox" ${draft.hidden?'checked':''}> Ocultar página do público</label>
+      <h2>Fotos da página</h2><p>A primeira foto será a capa. Use as setas para alterar a ordem.</p>
+      <div id="edit-photos"></div><div class="tools"><label>Adicionar foto existente<select id="pool-select"></select></label>
+      <button type="button" class="pill" id="add-pool">Adicionar foto</button></div>
+      <div class="tools"><button class="action" type="submit">Salvar página</button><button class="pill" type="button" id="cancel-page">Cancelar</button>
+      ${page?`<button class="text" type="button" id="reset-page">${page.key.startsWith('custom:')?'Excluir página':'Restaurar página original'}</button>`:''}</div></form></section>`+footer
+    const list=$('#edit-photos'),select=$('#pool-select')
+    for(const [index,entry] of draft.photos.entries()) {
+      const photo=byRef.get(entry.ref)
+      if(!photo) continue
+      const row=document.createElement('div')
+      row.className='portfolio-photo-row'
+      row.innerHTML=`<div class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</div>
+        <div><strong>Foto ${pad(index+1)}${index===0?' · Capa':''}</strong><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(entry.alt)}"></label></div>
+        <div class="tools"><button type="button" class="pill up" aria-label="Mover para cima" ${index===0?'disabled':''}>↑</button>
+        <button type="button" class="pill down" aria-label="Mover para baixo" ${index===draft.photos.length-1?'disabled':''}>↓</button>
+        <button type="button" class="text remove-photo">Remover</button></div>`
+      row.querySelector('input').oninput=e=>{entry.alt=e.target.value}
+      row.querySelector('.up').onclick=()=>{sync();[draft.photos[index-1],draft.photos[index]]=[draft.photos[index],draft.photos[index-1]];render()}
+      row.querySelector('.down').onclick=()=>{sync();[draft.photos[index],draft.photos[index+1]]=[draft.photos[index+1],draft.photos[index]];render()}
+      row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(index,1);render()}
+      list.append(row)
+    }
+    const used=new Set(draft.photos.map(p=>p.ref))
+    select.append(new Option('Selecione uma foto',''))
+    for(const [index,photo] of pool.entries()) if(!used.has(photo.ref)) select.append(new Option(photo.sourceTitle+' · Foto '+pad(photo.number),String(index)))
+    $('#add-pool').onclick=()=>{
+      if(select.value==='') return notify('Selecione uma foto para adicionar.')
+      sync();const photo=pool[Number(select.value)]
+      draft.photos.push({ref:photo.ref,alt:photo.alt||''});render()
+    }
+    $('#cancel-page').onclick=portfolioEditor
+    if($('#reset-page')) $('#reset-page').onclick=async()=>{
+      if(!confirm(page.key.startsWith('custom:')?'Excluir esta página do portfólio?':'Restaurar a versão original desta página?')) return
+      try{await api('removePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página atualizada.')}
+      catch(error){notify(error.message)}
+    }
+    $('#portfolio-form').onsubmit=async e=>{
+      e.preventDefault();sync()
+      if(!draft.photos.length) return notify('Adicione pelo menos uma foto.')
+      const button=e.currentTarget.querySelector('[type=submit]');button.disabled=true
+      try {
+        await api('savePortfolioPage',{...(page?{key:page.key}:{}),title:draft.title,category:draft.category,
+          description:draft.description,position:draft.position,hidden:draft.hidden,photos:draft.photos})
+        await refreshPortfolio();await portfolioEditor();notify('Página salva.')
+      } catch(error){notify(error.message);button.disabled=false}
+    }
+  }
+  render()
+}
+async function refreshPortfolio() {
+  try{albums=await api('catalog')}catch{notify('Atualize a página para recarregar o portfólio.')}
 }
 async function route(){
   if(viewer.open) viewer.close()
@@ -448,12 +611,21 @@ async function route(){
   try {
     if(!page||page==='inicio') return home()
     if(page==='portfolio') return portfolio()
-    if(page==='ensaio'&&albums[Number(arg)]) return gallery(albums[Number(arg)])
+    if(page==='ensaio') {
+      const key=decodeURIComponent(arg||'')
+      const legacy=/^\d+$/.test(key) ? (albums.some(a=>Object.hasOwn(a,'legacyIndex'))?
+        albums.find(a=>a.legacyIndex===Number(key)):albums[Number(key)]) : undefined
+      const item=albums.find(a=>a.id===key)||legacy
+      if(item) return gallery(item)
+      app.innerHTML='<section><h1>Ensaio indisponível</h1><a class="pill" href="#portfolio">Voltar ao portfólio</a></section>'+footer
+      return
+    }
     if(page==='contato'){
       app.innerHTML=`<section><small>Contato</small><h1>Vamos conversar?</h1><a class="pill" href="mailto:${email}">${email} ↗</a> <a class="pill" href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></section>`+footer
       return
     }
     if(page==='painel') return await admin()
+    if(page==='portfolio-editor') return await portfolioEditor()
     if(page==='novo') return form('Nova galeria','Sua galeria começa privada.',
       '<label>Nome da galeria<input name="title" required maxlength="60"></label><label>Categoria<input name="category" required maxlength="30" placeholder="Ex. Retratos"></label><label>Modo da galeria<select name="mode"><option value="selection">Com seleção do cliente</option><option value="delivery">Entrega direta de fotos prontas</option></select></label>',
       'Criar',async data=>{await api('create',data);location.hash='painel'})
@@ -477,7 +649,7 @@ async function route(){
 window.addEventListener('unhandledrejection',e=>notify(e.reason.message))
 try{
   const catalog=await api('catalog')
-  if(catalog.length) albums=catalog
+  if(Array.isArray(catalog)) albums=catalog
 }catch{ /* O acervo autoral permanece disponível se a API estiver fora do ar. */ }
 window.onhashchange=route
 route()

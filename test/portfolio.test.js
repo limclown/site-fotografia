@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildPortfolio,publicPortfolio,preparePortfolioEdit} from '../lib/portfolio.js'
+import {handle} from '../lib/gallery.js'
+
+const curated=[{slug:'musica',title:'Música',category:'Show',position:0,photos:[{src:'fotos/guitarra.jpg',alt:'Palco'}]}]
+const galleries=[{id:'publicada',title:'Retratos',category:'Retrato',published:true,photos:[{path:'pasta/foto.jpeg',name:'secreto.jpg'}]},
+  {id:'privada',title:'Privada',category:'Teste',published:false,photos:[{path:'privada/segredo.jpeg'}]}]
+const photos=g=>g.photos
+const draft={title:'Nova página',category:'Show',description:'Descrição',position:2,hidden:false,
+  photos:[{ref:'pasta/foto.jpeg',alt:'Retrato'}]}
+
+test('Editor ordena, oculta e reutiliza somente fotos publicadas',()=>{
+  const initial=buildPortfolio(curated,galleries,[],photos)
+  assert.deepEqual(initial.pool.map(p=>p.ref),['fotos/guitarra.jpg','pasta/foto.jpeg'])
+  const custom=preparePortfolioEdit(draft,initial,[])
+  const hidden=preparePortfolioEdit({...draft,key:'curated:musica',hidden:true,position:0},initial,[])
+  const changed=buildPortfolio(curated,galleries,[custom,hidden],photos)
+  const visible=publicPortfolio(changed.pages)
+  assert.equal(visible.some(p=>p.id==='curated:musica'),false)
+  assert.deepEqual(visible.find(p=>p.id===custom.page_key).photos,[{path:'pasta/foto.jpeg',alt:'Retrato'}])
+  assert.equal(JSON.stringify(visible).includes('secreto.jpg'),false)
+  const unpublished=buildPortfolio(curated,galleries.map(g=>({...g,published:false})),[custom],photos)
+  assert.equal(publicPortfolio(unpublished.pages).some(p=>p.id===custom.page_key),false)
+  assert.throws(()=>preparePortfolioEdit({...draft,photos:[{ref:'privada/segredo.jpeg',alt:''}]},initial,[]))
+  assert.throws(()=>preparePortfolioEdit({...draft,photos:[...draft.photos,...draft.photos]},initial,[]))
+})
+test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálogo',async()=>{
+  const edits=[]
+  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,
+    requireOwner(token){if(token!=='owner') throw Error('Acesso negado')},
+    savePortfolioEdit(edit){const i=edits.findIndex(e=>e.page_key===edit.page_key);if(i<0) edits.push(edit);else edits[i]=edit},
+    removePortfolioEdit(key){const i=edits.findIndex(e=>e.page_key===key);if(i>=0) edits.splice(i,1)}}
+  await assert.rejects(handle(db,{action:'portfolioEditor'}))
+  await assert.rejects(handle(db,{action:'savePortfolioPage',...draft}))
+  const {key}=await handle(db,{action:'savePortfolioPage',...draft},'owner')
+  assert.equal((await handle(db,{action:'catalog'})).some(p=>p.id===key),true)
+  await handle(db,{action:'removePortfolioPage',key},'owner')
+  assert.equal((await handle(db,{action:'catalog'})).some(p=>p.id===key),false)
+})

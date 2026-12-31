@@ -119,3 +119,20 @@ article{border-top:1px solid var(--line);padding:20px 0}
 .tile .row p{flex:1;margin-block:13px}
 .tile .row a{font-size:13px;color:#c5bbff}
 @media(max-width:760px){.print{aspect-ratio:1}.hero h1{font-size:clamp(38px,11.8vw,76px)}.hero .story{animation:none}}
+#caption{flex-wrap:wrap;padding-inline:12px}
+[data-data-mode][aria-pressed=true]{color:#c5bbff;text-decoration:underline}
+@media(max-width:600px){#frame{bottom:110px}#caption{bottom:12px;gap:6px}#caption .pill{padding:6px 10px}}
+.portfolio-editor{width:min(100%,850px);margin:24px 0}
+.portfolio-editor textarea{display:block;width:100%;margin-top:6px;padding:14px;border:1px solid var(--line);border-radius:7px;background:white;color:#161721;font:inherit;resize:vertical}
+.portfolio-editor .inline-check{display:flex;align-items:center;gap:10px}
+.portfolio-editor .inline-check input{margin:0}
+.portfolio-photo-row{display:grid;grid-template-columns:80px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.portfolio-photo-row .picture{width:80px}
+.portfolio-photo-row label{margin:6px 0}
+.portfolio-photo-row .tools{gap:6px}
+.portfolio-editor .tools{margin-top:16px}
+.portfolio-editor .tools label{margin:0;flex:1;min-width:190px}
+.portfolio-card .picture{margin-bottom:12px}
+.essay-description{max-width:760px;font-size:1.1rem}
+button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.portfolio-photo-row{grid-template-columns:60px minmax(0,1fr)}.portfolio-photo-row .picture{width:60px}.portfolio-photo-row .tools{grid-column:2;margin:0}}

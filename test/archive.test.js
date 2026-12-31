@@ -44,6 +44,9 @@ test('Download ZIP exige link válido e entrega liberada',async()=>{
     const response=await send(code)
     assert.equal(response.status,200)
     assert.match(response.headers.get('content-type'),/application\/zip/)
-    assert.equal(Buffer.from(await response.arrayBuffer()).readUInt32LE(0),0x04034b50)
+    const zip=Buffer.from(await response.arrayBuffer())
+    assert.equal(zip.readUInt32LE(0),0x04034b50)
+    const nameLength=zip.readUInt16LE(26)
+    assert.equal(zip.subarray(30,30+nameLength).toString(),'foto-001.jpg')
   }finally{await new Promise(resolve=>server.close(resolve))}
 })

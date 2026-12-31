@@ -12,6 +12,7 @@ function fixture(mode='delivery') {
   return {
     all:()=>[item],
     curated:()=>[],
+    portfolioEdits:()=>[],
     requireOwner(token){if (token!=='owner') throw new Error('Acesso negado')},
     update(id,changes){return Object.assign(item,changes)},
     saveSelection(gallery,selected){gallery.selected=selected;return {selected}},
@@ -62,7 +63,7 @@ test('A seleção só aceita fotos da galeria e o fotógrafo controla a entrega'
   await handle(db,{action:'settings',id:'id',delivered:true,published:false},'owner')
   const delivery=await handle(db,{code:'cliente',action:'open'})
   assert.equal(delivery.delivered,true)
-  assert.deepEqual(delivery.photos,[{path:'foto'}])
+  assert.deepEqual(delivery.photos,[{path:'foto',original:true}])
   assert.equal(await handle(db,download),'foto')
   await assert.rejects(handle(db,client))
   await handle(db,{action:'rotate',id:'id'},'owner')
@@ -75,7 +76,7 @@ test('Entrega direta não expõe fotos antes da liberação e não aceita seleç
   assert.equal((await handle(db,{action:'open',code:'cliente'})).preparing,true)
   await assert.rejects(handle(db,{action:'select',code:'cliente',photos:['foto']}))
   await handle(db,{action:'settings',id:'id',published:false,delivered:true},'owner')
-  assert.deepEqual((await handle(db,{action:'open',code:'cliente'})).photos,[{path:'foto'}])
+  assert.deepEqual((await handle(db,{action:'open',code:'cliente'})).photos,[{path:'foto',original:true}])
 })
 
 test('Somente o fotógrafo pode renomear e apagar uma galeria',async()=>{

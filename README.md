@@ -22,4 +22,14 @@ Com seleção, o cliente escolhe as prévias no link. Confirme a escolha no pain
 
 O painel permite editar o nome e apagar a galeria. A publicação no portfólio é independente e exibe as prévias. Ao revogar um link, URLs de imagens já emitidas podem continuar válidas por até uma hora.
 
+A exibição escolhe versões leves conforme a tela e a conexão. No rodapé, **Economia de dados** mantém imagens menores. No visualizador, **Carregar qualidade máxima** solicita a maior versão disponível. Os downloads mantêm os arquivos originais. Para galerias anteriores à geração das versões WebP, use **Otimizar exibição de fotos antigas** no painel.
+
+As prévias de alta qualidade são geradas nas dimensões da imagem quando possível. Arquivos muito grandes ou navegadores sem suporte a WebP podem usar a prévia JPEG até a entrega. As variantes ocupam espaço adicional no armazenamento.
+
+As miniaturas aparecem sem nomes ou legendas abaixo das fotos. Os downloads do cliente recebem nomes numerados.
+
+Em **Painel do fotógrafo → Editar páginas do portfólio**, é possível alterar título, categoria, descrição, capa, ordem e visibilidade. O editor também cria páginas com fotos já publicadas. As galerias privadas permanecem independentes.
+
+As variantes do acervo estático estão em `public/fotos/responsivas`. Para regenerá-las após alterar os arquivos de `public/fotos`, instale o Playwright no ambiente de desenvolvimento e execute `node scripts/build-photo-variants.mjs`. No Windows, o script usa o Edge instalado.
+
 O acervo inicial usa fotos do perfil [@limclown](https://www.instagram.com/limclown/). Galerias publicadas pelo painel aparecem junto à seleção inicial. Os critérios visuais, as fontes e as regras do sistema estão em [REGRAS.md](REGRAS.md).

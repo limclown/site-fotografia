@@ -1,10 +1,10 @@
 // Simulador local. O painel só é servido na interface de loopback.
 import http from 'node:http'
 import {execFile} from 'node:child_process'
-import {readFile,writeFile,rename,mkdir,rm} from 'node:fs/promises'
+import {readFile,writeFile,rename,mkdir,rm,access} from 'node:fs/promises'
 import {createReadStream} from 'node:fs'
 import {randomUUID} from 'node:crypto'
-import {handle} from './lib/gallery.js'
+import {handle,displaySuffix} from './lib/gallery.js'
 import {collection} from './public/acervo.js'
 import {serveArchive} from './lib/archive.js'
 
@@ -16,6 +16,11 @@ const albums = JSON.parse(await readFile(file,'utf8').catch(e=>{
   if(e.code==='ENOENT') return '[]'
   throw e
 }))
+const editsFile=dir+'/portfolio.json'
+const edits=JSON.parse(await readFile(editsFile,'utf8').catch(e=>{
+  if(e.code==='ENOENT') return '[]'
+  throw e
+}))
 for(const album of albums) {
   album.mode ||= album.delivered?'delivery':'selection'
   album.finals ||= []
@@ -23,6 +28,15 @@ for(const album of albums) {
 const token = randomUUID()
 const temporary = new Map()
 let pendingWrite=Promise.resolve()
+let pendingEdits=Promise.resolve()
+async function saveEdits() {
+  const snapshot=JSON.stringify(edits)
+  pendingEdits=pendingEdits.catch(()=>{}).then(async()=>{
+    await writeFile(editsFile+'.tmp',snapshot)
+    await rename(editsFile+'.tmp',editsFile)
+  })
+  await pendingEdits
+}
 async function save(data) {
   const snapshot=JSON.stringify(albums)
   pendingWrite=pendingWrite.catch(()=>{}).then(async()=>{
@@ -35,6 +49,18 @@ async function save(data) {
 const db = {
   all:()=>albums,
   curated:()=>collection,
+  portfolioEdits:()=>edits,
+  async savePortfolioEdit(edit){
+    const index=edits.findIndex(e=>e.page_key===edit.page_key)
+    if(index<0) edits.push(edit)
+    else edits[index]=edit
+    await saveEdits()
+  },
+  async removePortfolioEdit(key){
+    const index=edits.findIndex(e=>e.page_key===key)
+    if(index>=0) edits.splice(index,1)
+    await saveEdits()
+  },
   login:()=>({token}),
   requireOwner(value){if (value!==token) throw new Error('Entre novamente no painel.')},
   create(data){albums.unshift(data);return save(data)},
@@ -92,6 +118,13 @@ const db = {
     item.finals.push({source_path:source,path,name});return save({})
   },
   upload(path){temporary.set(path,true);return {url:'/file/'+path,method:'PUT'}},
+  async displayAvailable(path) {
+    const found=[]
+    for(const [key,suffix] of Object.entries(displaySuffix)) {
+      try {await access(dir+'/'+path+suffix);found.push(key)} catch {}
+    }
+    return found
+  },
   sign:path=>'/file/'+path
 }
 const mime={html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}
@@ -105,13 +138,22 @@ http.createServer(async(req,res)=>{
       for await(const chunk of req) body+=chunk
       const result=await handle(db,JSON.parse(body),req.headers.authorization?.slice(7))
       const payload=structuredClone(result)
-      for(const album of Array.isArray(payload)?payload:[payload]){
-        for(const photo of album.photos||[]) if(photo.path) photo.src=db.sign(photo.path+'.preview.jpg')
+      const photos=[...(Array.isArray(payload)?payload:[payload]).flatMap(album=>[...(album?.photos||[]),...(album?.finals||[])]),
+        ...(payload?.pages||[]).flatMap(page=>page.photos||[]),...(payload?.pool||[])]
+      for(const photo of photos) if(photo.path) {
+          photo.src=db.sign(photo.path+'.preview.jpg')
+          const available=await db.displayAvailable(photo.path)
+          if(available.length || photo.original) {
+            photo.variants={medium:photo.src}
+            for(const key of available) photo.variants[key]=db.sign(photo.path+displaySuffix[key])
+            if(photo.original) photo.variants.full=db.sign(photo.path)
+          }
+          delete photo.original
       }
       res.setHeader('Content-Type','application/json')
       return res.end(JSON.stringify(payload))
     }
-    if(/^file\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpeg|png|webp)(\.preview\.jpg)?$/.test(path)){
+    if(/^file\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpeg|png|webp)(\.(preview\.jpg|small\.webp|medium\.webp|display\.webp))?$/.test(path)){
       const name=path.slice(5)
       if(req.method==='PUT' && temporary.delete(name)){
         await mkdir(dir+'/'+name.split('/')[0],{recursive:true})
@@ -121,7 +163,7 @@ http.createServer(async(req,res)=>{
       res.setHeader('Content-Type',mime[path.split('.').pop()])
       return res.end(await readFile(dir+'/'+name))
     }
-    if(!/^(?:[a-z]+\.(html|css|js)|fotos\/[a-z]+\.(jpg|webp))$/.test(path)) return res.writeHead(404).end()
+    if(!/^(?:[a-z-]+\.(html|css|js)|fotos\/[a-z]+\.(jpg|webp)|fotos\/responsivas\/[a-z]+-(640|1280)\.webp)$/.test(path)) return res.writeHead(404).end()
     res.setHeader('Content-Type',mime[path.split('.').pop()])
     res.end(await readFile('public/'+path))
   }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}))}
