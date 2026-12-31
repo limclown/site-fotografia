@@ -566,6 +566,10 @@ function editPortfolioPage(page,pages,pool) {
   const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||''}))}:
     {title:'',category:'',description:'',position:Math.min(9999,Math.max(-1,...pages.map(p=>p.position))+1),hidden:false,photos:[]}
   const byRef=new Map(pool.map(p=>[p.ref,p]))
+  for(const item of pages) for(const photo of item.photos) {
+    const entry=byRef.get(photo.ref)
+    if(entry && photo.src) Object.assign(entry,{src:photo.src,variants:photo.variants})
+  }
   function sync() {
     const fields=$('#portfolio-form').elements
     draft.title=fields.namedItem('title').value
@@ -583,6 +587,8 @@ function editPortfolioPage(page,pages,pool) {
       <label>Ordem no portfólio<input name="position" type="number" min="0" max="9999" required value="${draft.position}"></label>
       <label class="inline-check"><input name="hidden" type="checkbox" ${draft.hidden?'checked':''}> Ocultar página do público</label>
       <h2>Fotos da página</h2><p>A primeira foto será a capa. Use as setas para alterar a ordem.</p>
+      <label>Enviar fotos do computador<input id="portfolio-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
+      <p>JPEG, PNG ou WebP de até 50 MB por foto. Salve a página para publicar as alterações.</p>
       <div id="edit-photos"></div><div class="tools"><label>Adicionar foto existente<select id="pool-select"></select></label>
       <button type="button" class="pill" id="add-pool">Adicionar foto</button></div>
       <div class="tools"><button class="action" type="submit">Salvar página</button><button class="pill" type="button" id="cancel-page">Cancelar</button>
@@ -608,10 +614,41 @@ function editPortfolioPage(page,pages,pool) {
     const used=new Set(draft.photos.map(p=>p.ref))
     select.append(new Option('Selecione uma foto',''))
     for(const [index,photo] of pool.entries()) if(!used.has(photo.ref)) select.append(new Option(photo.sourceTitle+' · Foto '+pad(photo.number),String(index)))
-    $('#add-pool').onclick=()=>{
+    $('#portfolio-upload').onchange=async event=>{
+      const files=[...event.target.files]
+      if(!files.length) return
+      if(files.length+draft.photos.length>500) {event.target.value='';return notify('A página aceita até 500 fotos.')}
+      if(files.some(f=>!['image/jpeg','image/png','image/webp'].includes(f.type) || !f.size || f.size>52428800)) {
+        event.target.value='';return notify('Use JPEG, PNG ou WebP de até 50 MB por foto.')
+      }
+      sync()
+      const form=$('#portfolio-form'),status=document.createElement('p')
+      status.setAttribute('role','status');form.prepend(status)
+      form.querySelectorAll('input,textarea,select,button').forEach(el=>{el.disabled=true})
+      let failed=0
+      for(const [index,file] of files.entries()) {
+        status.textContent='Enviando foto '+(index+1)+' de '+files.length
+        try {
+          const processed=await processPhoto(file),variants=['small','medium','full'].filter(key=>processed[key])
+          const {path,original,thumbnail,variants:tickets}=await api('preparePortfolioUpload',{type:file.type,size:file.size,variants})
+          await sendFile(original,file);await sendFile(thumbnail,processed.thumbnail)
+          for(const key of variants) await sendFile(tickets[key],processed[key])
+          const {photos:[photo]}=await api('attachPortfolioUpload',{path})
+          photo.number=pool.length+1;pool.push(photo);byRef.set(photo.ref,photo)
+          draft.photos.push({ref:photo.ref,alt:''})
+        } catch {failed++}
+      }
+      render()
+      notify(failed?`${files.length-failed} foto(s) adicionada(s). ${failed} falharam.`:'Fotos adicionadas. Salve a página para publicar.')
+    }
+    $('#add-pool').onclick=async()=>{
       if(select.value==='') return notify('Selecione uma foto para adicionar.')
-      sync();const photo=pool[Number(select.value)]
-      draft.photos.push({ref:photo.ref,alt:photo.alt||''});render()
+      if(draft.photos.length>=500) return notify('A página aceita até 500 fotos.')
+      const photo=pool[Number(select.value)],button=$('#add-pool');button.disabled=true
+      try {
+        if(photo.path && !photo.src) Object.assign(photo,(await api('previewPortfolioPhoto',{ref:photo.ref})).photos[0])
+        sync();draft.photos.push({ref:photo.ref,alt:photo.alt||''});render()
+      } catch(error){notify(error.message);button.disabled=false}
     }
     $('#cancel-page').onclick=portfolioEditor
     if($('#delete-page')) $('#delete-page').onclick=()=>deletePortfolioPage(page)

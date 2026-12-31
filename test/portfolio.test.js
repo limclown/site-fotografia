@@ -27,7 +27,7 @@ test('Editor ordena, oculta e reutiliza somente fotos publicadas',()=>{
 })
 test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálogo',async()=>{
   const edits=[]
-  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,
+  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,portfolioAssets:()=>[],
     requireOwner(token){if(token!=='owner') throw Error('Acesso negado')},
     savePortfolioEdit(edit){const i=edits.findIndex(e=>e.page_key===edit.page_key);if(i<0) edits.push(edit);else edits[i]=edit},
     removePortfolioEdit(key){const i=edits.findIndex(e=>e.page_key===key);if(i>=0) edits.splice(i,1)}}
@@ -40,7 +40,7 @@ test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálo
 })
 test('A lixeira remove páginas públicas e restaura a edição sem apagar origens',async()=>{
   const edits=[]
-  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,
+  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,portfolioAssets:()=>[],
     requireOwner(token){if(token!=='owner') throw Error('Acesso negado')},
     savePortfolioEdit(edit){const i=edits.findIndex(e=>e.page_key===edit.page_key);if(i<0) edits.push(edit);else edits[i]=edit}}
   await handle(db,{action:'savePortfolioPage',...draft,key:'curated:musica',photos:[{ref:'fotos/guitarra.jpg',alt:'Capa'}]},'owner')
@@ -57,4 +57,30 @@ test('A lixeira remove páginas públicas e restaura a edição sem apagar orige
   const visible=await handle(db,{action:'catalog'})
   assert.equal(visible.find(p=>p.id==='curated:musica').title,'Nova página')
   assert.ok(visible.some(p=>p.id==='gallery:publicada') && visible.some(p=>p.id===key))
+})
+test('Fotos enviadas diretamente ficam privadas até a página ser salva',async()=>{
+  const assets=[],edits=[],files=new Map()
+  const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,portfolioAssets:()=>assets,
+    requireOwner(token){if(token!=='owner') throw Error('Acesso negado')},
+    upload:path=>({url:path}),signedPaths:paths=>new Map(paths.filter(p=>files.has(p)).map(p=>[p,p])),
+    registerPortfolioAsset(path){if(!assets.some(a=>a.path===path)) assets.push({path})},
+    savePortfolioEdit(edit){const i=edits.findIndex(e=>e.page_key===edit.page_key);if(i<0) edits.push(edit);else edits[i]=edit}}
+  const prepare={action:'preparePortfolioUpload',type:'image/jpeg',size:100,variants:['small','medium','full']}
+  await assert.rejects(handle(db,prepare))
+  await assert.rejects(handle(db,{...prepare,size:52428801},'owner'))
+  await assert.rejects(handle(db,{...prepare,variants:['bad']},'owner'))
+  const upload=await handle(db,prepare,'owner')
+  assert.match(upload.path,/^portfolio\/[0-9a-f-]{36}\.jpeg$/)
+  await assert.rejects(handle(db,{action:'attachPortfolioUpload',path:upload.path},'owner'))
+  files.set(upload.path,true);files.set(upload.path+'.preview.jpg',true)
+  await assert.rejects(handle(db,{action:'attachPortfolioUpload',path:'../../secret'},'owner'))
+  await handle(db,{action:'attachPortfolioUpload',path:upload.path},'owner')
+  await handle(db,{action:'attachPortfolioUpload',path:upload.path},'owner')
+  assert.equal(assets.length,1)
+  assert.equal(JSON.stringify(await handle(db,{action:'catalog'})).includes(upload.path),false)
+  await assert.rejects(handle(db,{action:'previewPortfolioPhoto',ref:upload.path}))
+  assert.equal((await handle(db,{action:'previewPortfolioPhoto',ref:upload.path},'owner')).photos[0].path,upload.path)
+  await handle(db,{action:'savePortfolioPage',...draft,key:'curated:musica',photos:[{ref:upload.path,alt:''}]},'owner')
+  const page=(await handle(db,{action:'catalog'})).find(p=>p.id==='curated:musica')
+  assert.equal(page.photos[0].path,upload.path)
 })

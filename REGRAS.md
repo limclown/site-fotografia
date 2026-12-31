@@ -52,6 +52,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 - O fotógrafo acessa **Editar páginas do portfólio** no painel. Pode alterar título, categoria, descrição, ordem e visibilidade, criar páginas e escolher fotos já disponíveis no portfólio.
 - A primeira foto é a capa. As setas alteram a ordem e a descrição acessível é usada por leitores de tela. Miniaturas não exibem legendas abaixo.
+- O fotógrafo pode enviar fotos diretamente ao editor de uma página, em JPEG, PNG ou WebP de até 50 MB cada. O original é preservado e as versões de exibição são geradas no envio. A foto só aparece ao público depois que a página é salva e está visível.
 - A edição do portfólio preserva os arquivos e as galerias privadas. Se uma galeria deixar de ser pública, suas fotos deixam de aparecer nas páginas que as referenciam.
 - O fotógrafo pode restaurar a versão original de uma página de origem.
 - Qualquer página pode ser movida para a lixeira do portfólio e restaurada pelo painel. A exclusão retira a página pública e preserva suas fotos e galerias de origem.

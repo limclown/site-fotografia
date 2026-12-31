@@ -21,6 +21,11 @@ const edits=JSON.parse(await readFile(editsFile,'utf8').catch(e=>{
   if(e.code==='ENOENT') return '[]'
   throw e
 }))
+const assetsFile=dir+'/portfolio-assets.json'
+const assets=JSON.parse(await readFile(assetsFile,'utf8').catch(e=>{
+  if(e.code==='ENOENT') return '[]'
+  throw e
+}))
 for(const album of albums) {
   album.mode ||= album.delivered?'delivery':'selection'
   album.finals ||= []
@@ -50,6 +55,11 @@ const db = {
   all:()=>albums,
   curated:()=>collection,
   portfolioEdits:()=>edits,
+  portfolioAssets:()=>assets,
+  async registerPortfolioAsset(path) {
+    if(!assets.some(a=>a.path===path)) assets.push({path})
+    await writeFile(assetsFile,JSON.stringify(assets))
+  },
   async savePortfolioEdit(edit){
     const index=edits.findIndex(e=>e.page_key===edit.page_key)
     if(index<0) edits.push(edit)
@@ -118,6 +128,13 @@ const db = {
     item.finals.push({source_path:source,path,name});return save({})
   },
   upload(path){temporary.set(path,true);return {url:'/file/'+path,method:'PUT'}},
+  async signedPaths(paths) {
+    const found=new Map()
+    for(const path of paths) {
+      try {await access(dir+'/'+path);found.set(path,'/file/'+path)} catch {}
+    }
+    return found
+  },
   async displayAvailable(path) {
     const found=[]
     for(const [key,suffix] of Object.entries(displaySuffix)) {
@@ -140,7 +157,7 @@ http.createServer(async(req,res)=>{
       const result=await handle(db,JSON.parse(body),req.headers.authorization?.slice(7))
       const payload=structuredClone(result)
       const photos=[...(Array.isArray(payload)?payload:[payload]).flatMap(album=>[...(album?.photos||[]),...(album?.finals||[])]),
-        ...(payload?.pages||[]).flatMap(page=>page.photos||[]),...(payload?.pool||[])]
+        ...(payload?.pages||[]).flatMap(page=>page.photos||[])]
       for(const photo of photos) if(photo.path) {
           photo.src=db.sign(photo.path+'.preview.jpg')
           const available=await db.displayAvailable(photo.path)
@@ -154,7 +171,7 @@ http.createServer(async(req,res)=>{
       res.setHeader('Content-Type','application/json')
       return res.end(JSON.stringify(payload))
     }
-    if(/^file\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.(jpeg|png|webp)(\.(preview\.jpg|small\.webp|medium\.webp|display\.webp))?$/.test(path)){
+    if(/^file\/(?:[a-f0-9-]{36}|portfolio)\/[a-f0-9-]{36}\.(jpeg|png|webp)(\.(preview\.jpg|small\.webp|medium\.webp|display\.webp))?$/.test(path)){
       const name=path.slice(5)
       if(req.method==='PUT' && temporary.delete(name)){
         await mkdir(dir+'/'+name.split('/')[0],{recursive:true})

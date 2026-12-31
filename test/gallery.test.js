@@ -13,6 +13,7 @@ function fixture(mode='delivery') {
     all:()=>[item],
     curated:()=>[],
     portfolioEdits:()=>[],
+    portfolioAssets:()=>[],
     requireOwner(token){if (token!=='owner') throw new Error('Acesso negado')},
     update(id,changes){return Object.assign(item,changes)},
     saveSelection(gallery,selected){gallery.selected=selected;return {selected}},
