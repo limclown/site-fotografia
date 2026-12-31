@@ -20,11 +20,17 @@ No Windows com Node 22 ou superior, abra `Abrir Limclown.cmd`. Também é possí
 
 As migrações são compatíveis com a versão anterior da API. A sincronização mantém os metadados das fotos e seleções em tabelas relacionadas. Alterações nas galerias devem ser feitas pelo painel.
 
+## Códigos por e-mail
+
+O painel oferece acesso por senha ou por código de uso único. Após digitar o e-mail do fotógrafo, use **Receber código por e-mail**. O servidor verifica o proprietário e o endereço confirmado, pede o código ao Supabase e envia pela Zoho. O Supabase valida o código e controla a validade. A migração `20270101010000_login_email.sql` registra somente o horário do último pedido e limita o envio a um por minuto.
+
+Ao criar uma galeria ou revogar o link, o site envia o código atual e o link privado para **pics@limclown.com.br**. **Reenviar código para mim** repete o envio preservando o link. Se a Zoho falhar, a galeria fica salva e o painel permite copiar o link. Os códigos de autenticação da conta Zoho são administrados pela própria Zoho.
+
 ## Avisos da agenda
 
 Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem enviar mensagens. Para confirmar a entrega, confira o recebimento dos avisos em um agendamento autorizado.
 
-O painel exige o e-mail e a senha do fotógrafo. Em **Disponibilidade**, selecione dias em um ou mais meses e confirme o bloqueio em lote. Se um deles já estiver ocupado, o lote inteiro será recusado. O cliente solicita um dia por pedido.
+Em **Disponibilidade**, selecione dias em um ou mais meses e confirme o bloqueio em lote. Se um deles já estiver ocupado, o lote inteiro será recusado. O cliente solicita um dia por pedido.
 
 Ao cancelar um pedido, o link do cliente perde o acesso. O fotógrafo pode ler o histórico no painel. A migração `20261231230000_cancelamento_agenda.sql` mantém os dias cancelados ocupados, inclusive nos pedidos futuros já cancelados. **Liberar dia** permite novos pedidos e preserva a conversa arquivada.
 

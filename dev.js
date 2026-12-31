@@ -96,6 +96,9 @@ const db = {
     await saveEdits()
   },
   login:()=>({token}),
+  requestLoginCode:()=>{throw Error('Use a demonstração local.')},
+  verifyLoginCode:()=>{throw Error('Use a demonstração local.')},
+  sendEmail:()=>{throw Error('E-mail indisponível na demonstração.')},
   verifyEmail:()=>({connected:false,notice:'A conexão com a Zoho está disponível em produção.'}),
   requireOwner(value){if (value!==token) throw new Error('Entre novamente no painel.')},
   create(data){albums.unshift(data);return save(data)},

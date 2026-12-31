@@ -367,15 +367,49 @@ async function optimizeGallery(item,button) {
   }
   return {skipped,failed}
 }
+function ownerLogin(){
+  const emailField='<label>E-mail<input name="email" type="email" autocomplete="username" required></label>'
+  const finish=async session=>{
+    token=session.token
+    sessionStorage.setItem('owner',token)
+    if(location.hash.startsWith('#pedido/')) return route()
+    await admin()
+  }
+  form('Painel',local?'Demonstração local com acesso direto.':'Acesso do fotógrafo',
+    local?'':emailField+'<label>Senha<input name="password" type="password" autocomplete="current-password" required></label>',
+    'Entrar',async data=>finish(await api('login',data)),'')
+  if(local) return
+  const loginForm=$('form')
+  const send=document.createElement('button')
+  send.type='button'
+  send.className='text login-option'
+  send.textContent='Receber código por e-mail'
+  loginForm.append(send)
+  send.onclick=async()=>{
+    const address=loginForm.elements.email
+    if(!address.reportValidity()) return
+    const email=address.value.trim()
+    loginForm.inert=true
+    send.textContent='Solicitando código…'
+    try {
+      await api('requestLoginCode',{email})
+      if(!loginForm.isConnected) return
+      form('Código de acesso','Se o endereço for o do fotógrafo, você receberá um código de uso único.',
+        '<label>Código<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>',
+        'Verificar código',async({otp})=>finish(await api('verifyLoginCode',{email,otp})),'')
+      const back=document.createElement('button')
+      back.type='button'
+      back.className='text login-option'
+      back.textContent='Voltar ao login'
+      back.onclick=ownerLogin
+      $('form').append(back)
+      $('input[name=otp]').focus()
+    } catch(error){notify(error.message)}
+    finally {loginForm.inert=false;send.textContent='Receber código por e-mail'}
+  }
+}
 async function admin(){
-  if(!token) return form('Painel',local?'Demonstração local com acesso direto.':'Acesso do fotógrafo',
-    local?'':'<label>E-mail<input name="email" type="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" autocomplete="current-password" required></label>',
-    'Entrar',async data=>{
-      token=(await api('login',data)).token
-      sessionStorage.setItem('owner',token)
-      if(location.hash.startsWith('#pedido/')) return route()
-      await admin()
-    },'')
+  if(!token) return ownerLogin()
   let items
   try{items=await api('list')}catch(error){logout();throw error}
   app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#agenda">Agenda e mensagens</a><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
@@ -390,7 +424,7 @@ async function admin(){
     } else {
     el.innerHTML=`<small><button class="edit-category" title="Editar categoria">${escapeHtml(item.category)}</button> · ${item.photos.length} fotos · ${item.mode==='selection'?'Com seleção':'Entrega direta'}</small><h3>${escapeHtml(item.title)}</h3>
       <div class="tools"><button class="action add">Adicionar fotos</button><input type="file" multiple hidden accept="image/jpeg,image/webp,image/png">
-      <button class="pill copy">Copiar link do cliente</button><button class="text rotate">Revogar link</button>
+      <button class="pill copy">Copiar link do cliente</button><button class="pill resend-code">Reenviar código para mim</button><button class="text rotate">Revogar link</button>
       <button class="pill edit">Editar nome e categoria</button><button class="pill danger remove">Apagar galeria</button></div>
       <form class="rename-form" hidden><label>Nome da galeria<input name="title" required maxlength="60"></label>
       <label>Categoria exibida acima do título<input name="category" required maxlength="30" placeholder="Ex. Recap 2025"></label>
@@ -525,11 +559,18 @@ async function admin(){
       try{await navigator.clipboard.writeText(link);notify('Link copiado. Compartilhe apenas com o cliente.')}
       catch{prompt('Copie o link privado',link)}
     }
-    find('.rotate').onclick=async()=>{
-      if(!confirm('Desativar o link atual e gerar outro para esta galeria?')) return
-      await api('rotate',{id:item.id})
-      await admin()
-      notify('Link renovado.')
+    for(const action of ['rotate','resendGalleryCode']){
+      const button=find(action==='rotate'?'.rotate':'.resend-code')
+      button.onclick=async()=>{
+        if(action==='rotate' && !confirm('Desativar o link atual e gerar outro para esta galeria?')) return
+        button.disabled=true
+        try {
+          const {emailSent}=await api(action,{id:item.id})
+          if(action==='rotate') await admin()
+          notify((action==='rotate'?'Link renovado. ':'')+(emailSent?'Código enviado por e-mail.':'Falha no e-mail. Use “Copiar link do cliente”.'))
+        } catch(error){notify(error.message)}
+        finally {button.disabled=false}
+      }
     }
     el.querySelectorAll('input[type=checkbox]').forEach(box=>box.onchange=async()=>{
       const published=find('.published').checked
@@ -940,7 +981,11 @@ async function route(){
     if(page==='portfolio-editor') return await portfolioEditor()
     if(page==='novo') return form('Nova galeria','Sua galeria começa privada.',
       '<label>Nome da galeria<input name="title" required maxlength="60"></label><label>Categoria<input name="category" required maxlength="30" placeholder="Ex. Retratos"></label><label>Modo da galeria<select name="mode"><option value="selection">Com seleção do cliente</option><option value="delivery">Entrega direta de fotos prontas</option></select></label>',
-      'Criar',async data=>{await api('create',data);location.hash='painel'})
+      'Criar',async data=>{
+        const {emailSent}=await api('create',data)
+        location.hash='painel'
+        notify(emailSent?'Galeria criada. Código enviado por e-mail.':'Galeria criada. Falha no e-mail. Use “Reenviar código para mim”.')
+      })
     if(page==='galeria'){
       app.innerHTML='<div class="loading" role="status">Abrindo galeria…</div>'
       const album=await api('open',{code:arg})
