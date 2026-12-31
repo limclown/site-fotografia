@@ -16,13 +16,13 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
-- As fotos iniciais são arquivos locais em `public/fotos`. Cada foto apresenta uma descrição e um link para o post de origem.
+- As fotos iniciais são arquivos locais em `public/fotos`. As galerias apresentam descrições e links para os posts de origem disponíveis.
 
 ### Fontes da seleção inicial
 
 | Arquivo | Post de origem |
 | --- | --- |
-| guitarra.jpg | [DLaqTAkOsSr](https://www.instagram.com/limclown/p/DLaqTAkOsSr/) |
+| guitarra.jpg | Print fornecido pelo usuário, recortado para retirar os controles do Instagram |
 | palco.jpg | [DXh6E-hjhpt](https://www.instagram.com/limclown/p/DXh6E-hjhpt/) |
 | box.webp | [DOKOc9hjlCC](https://www.instagram.com/limclown/p/DOKOc9hjlCC/) |
 | danca.jpg | [DQpRqtDjtmw](https://www.instagram.com/limclown/p/DQpRqtDjtmw/) |

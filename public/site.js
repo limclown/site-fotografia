@@ -8,7 +8,7 @@ const instagram='https://www.instagram.com/limclown/'
 const photo=(file,alt,post)=>({src:'fotos/'+file,alt,post})
 const collection=[
   {category:'Música',title:'Som ao vivo',photos:[
-    photo('guitarra.jpg','Guitarrista entre luzes azuis e vermelhas','DLaqTAkOsSr'),
+    photo('guitarra.jpg','Guitarrista de roupa clara com guitarra turquesa sob luzes coloridas'),
     photo('palco.jpg','Cantor de óculos ao microfone sob luz azul','DXh6E-hjhpt'),
     photo('box.webp','Instrumentista sob luz verde no palco','DOKOc9hjlCC')
   ]},
