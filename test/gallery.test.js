@@ -10,6 +10,7 @@ function fixture() {
   const item=structuredClone(album)
   return {
     all:()=>[item],
+    curated:()=>[],
     requireOwner(token){if (token!=='owner') throw new Error('Acesso negado')},
     update(id,changes){return Object.assign(item,changes)},
     saveSelection(gallery,selected){gallery.selected=selected;return {selected}},
@@ -26,6 +27,18 @@ test('O portfólio respeita a publicação e omite link e seleção',async()=>{
   assert.deepEqual(entry.photos,[{path:'foto'}])
   assert.equal(entry.code,undefined)
   assert.equal(entry.selected,undefined)
+})
+
+test('O acervo público acompanha as galerias publicadas sem expor dados privados',async()=>{
+  const db=fixture()
+  db.curated=()=>[{title:'Acervo',category:'Música',photos:[{src:'fotos/guitarra.jpg'}]}]
+  await handle(db,{action:'settings',id:'id',published:true,delivered:false},'owner')
+  const result=await handle(db,{action:'catalog'})
+  assert.equal(result.length,2)
+  assert.equal(result[0].photos[0].src,'fotos/guitarra.jpg')
+  assert.deepEqual(result[1].photos,[{path:'foto'}])
+  assert.equal(result[1].code,undefined)
+  assert.equal(result[1].selected,undefined)
 })
 test('A seleção só aceita fotos da galeria e o fotógrafo controla a entrega',async()=>{
   const db=fixture()

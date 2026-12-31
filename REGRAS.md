@@ -43,8 +43,10 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 ## Banco e segurança
 
-- O banco e o armazenamento usam o projeto Supabase `limclown-fotos`. A migração está em `supabase/migrations`.
-- A tabela `galleries` usa RLS e bloqueia acesso direto dos papéis anônimo e autenticado. A API do servidor executa operações autorizadas.
+- O banco PostgreSQL e o armazenamento usam o projeto Supabase `limclown-fotos`. As migrações estão em `supabase/migrations` e devem ser aplicadas em ordem.
+- `portfolio_albums` e `portfolio_photos` guardam os títulos, a ordem, as descrições e as referências aos arquivos públicos do acervo inicial.
+- `galleries` guarda os dados das galerias privadas. `gallery_photos` e `gallery_selections` permitem consultar fotos e escolhas por galeria. Durante a transição, uma função sincroniza essas tabelas com os campos JSON da galeria para manter versões anteriores compatíveis.
+- As tabelas usam RLS e bloqueiam acesso direto dos papéis anônimo e autenticado. A API do servidor executa as operações autorizadas. Use o painel do fotógrafo para alterar galerias e seleções.
 - O bucket `pics` é privado. A API emite URLs assinadas para prévias e originais conforme a operação.
 - A chave de servidor fica em `SUPABASE_SECRET_KEY` na Vercel. A URL fica em `SUPABASE_URL` e o UID em `OWNER_ID`. Nenhuma chave ou senha deve entrar no Git.
 - O contato do site abre o cliente de e-mail com o endereço pics@limclown.com.br. O domínio preserva os registros de e-mail da Zoho.

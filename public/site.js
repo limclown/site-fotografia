@@ -1,3 +1,5 @@
+import {collection} from './acervo.js'
+
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
 const viewer = $('#viewer')
@@ -5,23 +7,6 @@ const email = 'pics@limclown.com.br'
 const local = location.hostname === '127.0.0.1'
 const arrow = '<svg width="23" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 9h21m-8-8 8 8-8 8"/></svg>'
 const instagram='https://www.instagram.com/limclown/'
-const photo=(file,alt,post)=>({src:'fotos/'+file,alt,post})
-const collection=[
-  {category:'Música',title:'Som ao vivo',photos:[
-    photo('guitarra.jpg','Guitarrista de roupa clara com guitarra turquesa sob luzes coloridas'),
-    photo('palco.jpg','Cantor de óculos ao microfone sob luz azul','DXh6E-hjhpt'),
-    photo('box.webp','Instrumentista sob luz verde no palco','DOKOc9hjlCC')
-  ]},
-  {category:'Dança',title:'Em movimento',photos:[
-    photo('danca.jpg','Dançarina abre a saia estampada no palco','DQpRqtDjtmw')
-  ]},
-  {category:'Urbana',title:'Blumenau',photos:[
-    photo('blumenau.jpg','Escada metálica diante de uma parede azul em Blumenau','DXhv5kADzre')
-  ]},
-  {category:'Natureza',title:'Jardim noturno',photos:[
-    photo('flores.webp','Flores amarelas iluminadas à noite','DLkatP-OmEw')
-  ]}
-]
 let albums = collection
 let current = 0
 let timeout
@@ -274,8 +259,7 @@ async function admin(){
       try {
         await api('settings',{id:item.id,published,delivered})
         Object.assign(item,{published,delivered})
-        albums=await api('portfolio')
-        albums=[...collection,...albums]
+        albums=await api('catalog')
         notify('Configuração salva.')
       }catch(error){box.checked=!box.checked;notify(error.message)}
     })
@@ -332,8 +316,8 @@ async function route(){
 }
 window.addEventListener('unhandledrejection',e=>notify(e.reason.message))
 try{
-  const published=await api('portfolio')
-  albums=[...collection,...published]
+  const catalog=await api('catalog')
+  if(catalog.length) albums=catalog
 }catch{ /* O acervo autoral permanece disponível se a API estiver fora do ar. */ }
 window.onhashchange=route
 route()

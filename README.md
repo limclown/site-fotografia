@@ -8,9 +8,11 @@ No Windows com Node 22 ou superior, abra `Abrir Limclown.cmd`. Também é possí
 
 ## Publicação
 
-1. No projeto exclusivo do Limclown no Supabase, aplique o SQL de `supabase/migrations`. Crie o usuário do fotógrafo em Authentication com o endereço de contato e copie o UUID. Desative o cadastro público.
+1. No projeto exclusivo do Limclown no Supabase, aplique os arquivos de `supabase/migrations` em ordem. Eles criam as galerias, fotos, seleções e o catálogo inicial. Crie o usuário do fotógrafo em Authentication com o endereço de contato e copie o UUID. Desative o cadastro público.
 2. Importe este repositório na Vercel com a raiz do projeto no diretório principal. Defina as variáveis do servidor `SUPABASE_URL`, `SUPABASE_SECRET_KEY` e `OWNER_ID` (UUID do fotógrafo). O site usa arquivos de `public` e a função `api/gallery.js`.
 3. Após publicar, vincule limclown.com.br e www.limclown.com.br. Verifique o login em /#painel e o acesso em outra sessão com uma galeria de teste.
+
+As migrações são compatíveis com a versão anterior da API. A sincronização mantém os metadados das fotos e seleções em tabelas relacionadas. Alterações nas galerias devem ser feitas pelo painel.
 
 ## Uso
 

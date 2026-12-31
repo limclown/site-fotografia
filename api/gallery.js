@@ -14,7 +14,24 @@ async function request(path, method='GET', data, token) {
 }
 
 const db = {
-  all:()=>request(table+'?order=created_at.desc'),
+  async all() {
+    const fields='id,title,category,code,delivered,published,created_at,'+
+      'gallery_photos!gallery_photos_gallery_id_fkey(id,path,name,position),'+
+      'gallery_selections!gallery_selections_gallery_id_fkey(photo_id)'
+    const rows=await request(table+'?select='+fields+'&order=created_at.desc&gallery_photos.order=position.asc')
+    return rows.map(({gallery_photos:photos,gallery_selections:selections,...item})=>{
+      const selected=new Set(selections.map(s=>s.photo_id))
+      return {...item,photos:photos.map(({path,name})=>({path,name})),
+        selected:photos.filter(p=>selected.has(p.id)).map(p=>p.path)}
+    })
+  },
+  async curated() {
+    const fields='title,category,position,portfolio_photos(src,alt,instagram_post,position)'
+    const rows=await request('/rest/v1/portfolio_albums?select='+fields+
+      '&order=position.asc&portfolio_photos.order=position.asc')
+    return rows.map(({title,category,portfolio_photos})=>({title,category,
+      photos:portfolio_photos.map(({src,alt,instagram_post})=>({src,alt,post:instagram_post}))}))
+  },
   async requireOwner(token) {
     if (!token || (await request('/auth/v1/user','GET',undefined,token)).id!==owner)
       throw new Error('Entre novamente no painel.')
@@ -52,7 +69,7 @@ export default async function handler(req,res) {
   try {
     const result = await handle(db,req.body,req.headers.authorization?.replace(/^Bearer /,''))
     const albums = Array.isArray(result)? result : [result]
-    const photos = albums.flatMap(album=>album.photos || [])
+    const photos = albums.flatMap(album=>album.photos || []).filter(photo=>photo.path)
     for(let i=0;i<photos.length;i+=100){
       const group=photos.slice(i,i+100)
       const paths=group.map(photo=>photo.path+'.preview.jpg')

@@ -4,6 +4,7 @@ import {execFile} from 'node:child_process'
 import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import {randomUUID} from 'node:crypto'
 import {handle} from './lib/gallery.js'
+import {collection} from './public/acervo.js'
 
 const port = Number(process.env.PICS_PORT || 4173)
 const dir = process.env.PICS_DEMO === 'test' ? '.local/test-'+randomUUID() : '.local'
@@ -21,6 +22,7 @@ async function save(data) {
 }
 const db = {
   all:()=>albums,
+  curated:()=>collection,
   login:()=>({token}),
   requireOwner(value){if (value!==token) throw new Error('Entre novamente no painel.')},
   create(data){albums.unshift(data);return save(data)},
@@ -41,7 +43,7 @@ http.createServer(async(req,res)=>{
       const result=await handle(db,JSON.parse(body),req.headers.authorization?.slice(7))
       const payload=structuredClone(result)
       for(const album of Array.isArray(payload)?payload:[payload]){
-        for(const photo of album.photos||[]) photo.src=db.sign(photo.path+'.preview.jpg')
+        for(const photo of album.photos||[]) if(photo.path) photo.src=db.sign(photo.path+'.preview.jpg')
       }
       res.setHeader('Content-Type','application/json')
       return res.end(JSON.stringify(payload))
