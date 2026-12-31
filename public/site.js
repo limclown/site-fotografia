@@ -90,7 +90,16 @@ function notify(message) {
   clearTimeout(timeout)
   timeout=setTimeout(()=>notice.hidden=true,4500)
 }
+let pendingRequests=0
 async function api(action,data={}) {
+  if(++pendingRequests===1) app.setAttribute('aria-busy','true')
+  try {
+    return await requestGallery(action,data)
+  } finally {
+    if(--pendingRequests===0) app.removeAttribute('aria-busy')
+  }
+}
+async function requestGallery(action,data) {
   const result=await fetch('/api/gallery',{method:'POST',headers:{
     'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})
   },body:JSON.stringify({action,...data})})
@@ -107,7 +116,7 @@ function visual(photo,alt='',view='grid') {
 function heading(title){
   const words=escapeHtml(title).split(' ')
   const last=words.pop()
-  return words.join(' ')+' <em>'+last+'</em>'
+  return (words.length?words.join(' ')+' ':'')+'<em>'+last+'</em>'
 }
 const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><a href="#painel">Painel do fotógrafo</a></footer>`
 const pad = n=>String(n).padStart(2,'0')
@@ -117,28 +126,58 @@ function home(){
     app.innerHTML=`<section><small>Fotografia</small><h1>Portfólio</h1><p>${catalogUnavailable?'Portfólio indisponível no momento.':'Nenhum ensaio publicado no momento.'}</p></section>`+footer
     return
   }
-  current=(current+albums.length)%albums.length
-  const item=albums[current]
+  const single=albums.length===1
+  const slides=single?albums[0].photos:albums
+  const unit=single?'Foto':'Ensaio'
   app.innerHTML=`<div class="hero">
-    <a class="print" href="${essayLink(item,current)}" aria-label="Abrir ensaio">${visual(item.photos[0],item.title,'hero')}</a>
-    <div class="story"><div class="label">${escapeHtml(item.category)}</div>
-    <h1>${heading(item.title)}</h1>
-    <a class="action" href="${essayLink(item,current)}">Ver fotos ${arrow}</a></div>
-    <div class="bar">
-      <div class="strip">${albums.map((a,i)=>`<button class="thumb ${i===current?'active':''}" data-slide="${i}" aria-label="${escapeHtml(a.title)}">${visual(a.photos[0],'','thumb')}</button>`).join('')}</div>
-      <div class="controls"><span>${pad(current+1)}</span><div class="track"><div style="width:${(current+1)*100/albums.length}%"></div></div><span>${pad(albums.length)}</span>
-      <button class="prev circle" aria-label="Ensaio anterior">${arrow}</button><button class="next circle" aria-label="Próximo ensaio">${arrow}</button></div>
+    <a class="print" aria-label="Abrir ensaio"></a>
+    <div class="story" aria-live="polite"></div>
+    <div class="bar" ${slides.length<=1?'hidden':''}>
+      <div class="strip"></div>
+      <div class="controls"><span class="current"></span><div class="track"><div></div></div><span>${pad(slides.length)}</span>
+      <button class="prev circle" aria-label="${unit} anterior">${arrow}</button><button class="next circle" aria-label="${single?'Próxima foto':'Próximo ensaio'}">${arrow}</button></div>
     </div></div>`+footer
-  app.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>slide(+btn.dataset.slide))
-  applyTone($('.print img'))
+  const strip=$('.strip')
+  function slide(index){
+    const next=(index+slides.length)%slides.length
+    if(next===current && $('.print img')) return
+    current=next
+    const item=albums[single?0:current]
+    const cover=single?slides[current]:item.photos[0]
+    const href=essayLink(item,single?0:current)
+    $('.print').href=href
+    $('.print').innerHTML=visual(cover,item.title,'hero')
+    applyTone($('.print img'))
+    if(!single || !$('.story h1')) {
+      $('.story').innerHTML=`<div class="label">${escapeHtml(item.category)}</div>
+        <h1>${heading(item.title)}</h1>
+        <a class="action" href="${href}">Ver fotos ${arrow}</a>`
+    }
+    $('.current').textContent=pad(current+1)
+    $('.track div').style.width=(current+1)*100/slides.length+'%'
+    if(!strip.children.length || !strip.querySelector('[data-slide="'+current+'"]')) {
+      const start=Math.floor(current/6)*6
+      strip.innerHTML=slides.slice(start,start+6).map((entry,i)=>
+        `<button class="thumb" data-slide="${start+i}" aria-label="${single?'Foto '+(start+i+1):escapeHtml(entry.title)}">${visual(single?entry:entry.photos[0],'','thumb')}</button>`).join('')
+      for(const btn of strip.children) btn.onclick=()=>slide(Number(btn.dataset.slide))
+    }
+    for(const btn of strip.children) {
+      const active=Number(btn.dataset.slide)===current
+      btn.classList.toggle('active',active)
+      btn.setAttribute('aria-pressed',String(active))
+      if(active) {
+        const left=btn.offsetLeft-5
+        const right=btn.offsetLeft+btn.offsetWidth+5
+        if(left<strip.scrollLeft) strip.scrollLeft=left
+        else if(right>strip.scrollLeft+strip.clientWidth) strip.scrollLeft=right-strip.clientWidth
+      }
+    }
+  }
   $('.hero .prev').onclick=()=>slide(current-1)
   $('.hero .next').onclick=()=>slide(current+1)
-  const strip=$('.strip')
-  const active=$('.thumb.active')
-  strip.scrollLeft=active.offsetLeft-strip.offsetLeft
-  if(albums.length===1) $('.bar').hidden=true
+  if(slides.length>1) enableSwipe($('.print'),step=>slide(current+step))
+  slide(current)
 }
-function slide(i){current=i;home()}
 function portfolio(){
   app.innerHTML=`<section><small>Fotografia</small><h1>Portfólio</h1><div class="tools"></div><div class="grid"></div></section>`+footer
   for (const category of ['Todos',...new Set(albums.map(a=>a.category))]) {
@@ -161,7 +200,7 @@ function gallery(a,client=false){
   chosen=new Set(a.selected)
   app.innerHTML=`<section><small>${escapeHtml(a.category)}</small><h1>${escapeHtml(a.title)}</h1>
     ${a.description?`<p class="essay-description">${escapeHtml(a.description)}</p>`:''}
-    <div class="row"><div class="tools"><span id="total"></span>
+    <div class="row gallery-actions"><div class="tools"><span id="total"></span>
     ${client&&!a.delivered&&!a.preparing?'<button class="action" id="save">Enviar seleção</button>':''}
     ${client?'<button class="pill" id="refresh">Atualizar situação</button>':''}
     ${client&&a.delivered&&a.photos.length?`<form class="archive-form" method="post" action="/api/archive"><input type="hidden" name="code" value="${escapeHtml(a.code)}"><button class="action" type="submit">Baixar todas as fotos (.zip)</button></form>`:''}</div>
@@ -241,6 +280,21 @@ function showPhoto(a,i) {
   viewer.querySelectorAll('.circle').forEach(btn=>btn.hidden=a.photos.length<2)
   if(!viewer.open) viewer.showModal()
 }
+function enableSwipe(surface,move) {
+  let start
+  surface.addEventListener('touchstart',event=>{
+    start=event.touches.length===1?event.touches[0]:null
+  },{passive:true})
+  surface.addEventListener('touchcancel',()=>{start=null})
+  surface.addEventListener('touchend',event=>{
+    if(!start) return
+    const end=event.changedTouches[0]
+    const dx=end.clientX-start.clientX,dy=end.clientY-start.clientY
+    start=null
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.5) move(dx<0?1:-1)
+  },{passive:true})
+}
+enableSwipe($('#frame'),step=>showPhoto(viewed,viewIndex+step))
 viewer.querySelector('.close').onclick=()=>viewer.close()
 for(const [name,step] of [['prev',-1],['next',1]]){
   const btn=viewer.querySelector('.'+name)
@@ -251,7 +305,7 @@ document.onkeydown=e=>{
   const dir={ArrowRight:1,ArrowLeft:-1}[e.key]
   if(!dir) return
   if(viewer.open) showPhoto(viewed,viewIndex+dir)
-  else if($('.hero')) slide(current+dir)
+  else if($('.hero .bar:not([hidden])')) $(dir===1?'.hero .next':'.hero .prev').click()
 }
 
 function form(title,description,fields,submit,onSubmit) {
@@ -583,7 +637,7 @@ function editPortfolioPage(page,pages,pool) {
         previewObserver.unobserve(entry.target);loadPreview(entry.target)
       }
     },{rootMargin:'200px'})
-    app.innerHTML=`<section><small>Painel do fotógrafo</small><h1>${page?'Editar página':'Nova página'}</h1>
+    app.innerHTML=`<section class="editing"><small>Painel do fotógrafo</small><h1>${page?'Editar página':'Nova página'}</h1>
       <form id="portfolio-form" class="portfolio-editor">
       <label>Título<input name="title" required maxlength="60" value="${escapeHtml(draft.title)}"></label>
       <label>Categoria<input name="category" required maxlength="30" value="${escapeHtml(draft.category)}"></label>
@@ -632,12 +686,18 @@ function editPortfolioPage(page,pages,pool) {
         event.target.value='';return notify('Use JPEG, PNG ou WebP de até 50 MB por foto.')
       }
       sync()
-      const form=$('#portfolio-form'),status=document.createElement('p')
-      status.setAttribute('role','status');form.prepend(status)
+      const form=$('#portfolio-form'),status=document.createElement('div')
+      status.className='upload-status'
+      status.setAttribute('role','status')
+      status.innerHTML='<span></span><progress aria-label="Envio das fotos"></progress>'
+      const progress=status.querySelector('progress')
+      progress.max=files.length
+      progress.value=0
+      event.target.parentElement.after(status)
       form.querySelectorAll('input,textarea,select,button').forEach(el=>{el.disabled=true})
       let failed=0
       for(const [index,file] of files.entries()) {
-        status.textContent='Enviando foto '+(index+1)+' de '+files.length
+        status.querySelector('span').textContent='Enviando foto '+(index+1)+' de '+files.length
         try {
           const processed=await processPhoto(file),variants=['small','medium','full'].filter(key=>processed[key])
           const {path,original,thumbnail,variants:tickets}=await api('preparePortfolioUpload',{type:file.type,size:file.size,variants})
@@ -647,6 +707,7 @@ function editPortfolioPage(page,pages,pool) {
           photo.number=pool.length+1;pool.push(photo);byRef.set(photo.ref,photo)
           draft.photos.push({ref:photo.ref,alt:''})
         } catch {failed++}
+        progress.value=index+1
       }
       render()
       notify(failed?`${files.length-failed} foto(s) adicionada(s). ${failed} falharam.`:'Fotos adicionadas. Salve a página para publicar.')
@@ -689,6 +750,12 @@ async function route(){
   resetTone(viewer)
   clientAlbum=null
   const [page,arg]=location.hash.slice(1).split('/')
+  document.body.dataset.page=page||'inicio'
+  const activePage=page==='ensaio'?'portfolio':page==='galeria'?'cliente':page||'inicio'
+  for(const link of document.querySelectorAll('header a')) {
+    if(link.hash==='#'+activePage) link.setAttribute('aria-current','page')
+    else link.removeAttribute('aria-current')
+  }
   document.body.className=!page||page==='inicio'?'home':''
   window.scrollTo({top:0,behavior:'instant'})
   app.innerHTML=''
@@ -705,7 +772,9 @@ async function route(){
       return
     }
     if(page==='contato'){
-      app.innerHTML=`<section><small>Contato</small><h1>Vamos conversar?</h1><a class="pill" href="mailto:${email}">${email} ↗</a> <a class="pill" href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></section>`+footer
+      app.innerHTML=`<section class="contact"><small>Contato</small><h1>Vamos <em>conversar?</em></h1>
+        <div class="tools"><a class="action" href="mailto:${email}">${email} ${arrow}</a>
+        <a class="pill" href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></div></section>`+footer
       return
     }
     if(page==='painel') return await admin()
@@ -714,7 +783,7 @@ async function route(){
       '<label>Nome da galeria<input name="title" required maxlength="60"></label><label>Categoria<input name="category" required maxlength="30" placeholder="Ex. Retratos"></label><label>Modo da galeria<select name="mode"><option value="selection">Com seleção do cliente</option><option value="delivery">Entrega direta de fotos prontas</option></select></label>',
       'Criar',async data=>{await api('create',data);location.hash='painel'})
     if(page==='galeria'){
-      app.innerHTML='<section>Abrindo galeria…</section>'
+      app.innerHTML='<div class="loading" role="status">Abrindo galeria…</div>'
       const album=await api('open',{code:arg})
       if(location.hash==='#galeria/'+arg) gallery({...album,code:arg},true)
       return

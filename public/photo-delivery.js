@@ -33,9 +33,11 @@ export function mountPhotoImage(image,{connection,dpr=1,force=false}={}) {
   const variants=photo.variants||{}
   const candidates=[...new Set([source,variants.small,variants.medium,photo.src].filter(Boolean))]
   const tried=new Set([source])
+  image.addEventListener('load',()=>image.classList.add('loaded'),{once:true,signal:controller.signal})
   image.addEventListener('error',()=>{
     const next=candidates.find(src=>!tried.has(src))
     if(next){tried.add(next);image.src=next}
+    else image.classList.add('failed')
   },{signal:controller.signal})
   if(source && image.getAttribute('src')!==source) {
     if(new URL(source,location.href).origin!==location.origin) image.crossOrigin='anonymous'
