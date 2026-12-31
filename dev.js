@@ -127,9 +127,10 @@ const db = {
   },
   sign:path=>'/file/'+path
 }
-const mime={html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp'}
+const mime={html:'text/html',css:'text/css',js:'text/javascript',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',svg:'image/svg+xml',ico:'image/x-icon'}
 http.createServer(async(req,res)=>{
-  const path = req.url==='/'?'index.html':req.url.slice(1)
+  const pathname=new URL(req.url,'http://127.0.0.1:'+port).pathname
+  const path=pathname==='/'?'index.html':pathname.slice(1)
   try {
     if(req.headers.host!=='127.0.0.1:'+port) return res.writeHead(403).end()
     if(path==='api/archive') return await serveArchive(req,res,db)
@@ -163,7 +164,7 @@ http.createServer(async(req,res)=>{
       res.setHeader('Content-Type',mime[path.split('.').pop()])
       return res.end(await readFile(dir+'/'+name))
     }
-    if(!/^(?:[a-z-]+\.(html|css|js)|fotos\/[a-z]+\.(jpg|webp)|fotos\/responsivas\/[a-z]+-(640|1280)\.webp)$/.test(path)) return res.writeHead(404).end()
+    if(!/^(?:[a-z-]+\.(html|css|js|svg|ico|png)|fotos\/[a-z]+\.(jpg|webp)|fotos\/responsivas\/[a-z]+-(640|1280)\.webp)$/.test(path)) return res.writeHead(404).end()
     res.setHeader('Content-Type',mime[path.split('.').pop()])
     res.end(await readFile('public/'+path))
   }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}))}

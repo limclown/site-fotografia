@@ -301,21 +301,32 @@ async function upload(album,files,button,source){
 }
 async function optimizeGallery(item,button) {
   const photos=[...new Map([...item.photos,...(item.finals||[])].map(photo=>[photo.path,photo])).values()]
-  let skipped=0
+  let skipped=0,failed=0,consecutive=0
   for(const [index,photo] of photos.entries()) {
     button.textContent='Otimizando '+(index+1)+' de '+photos.length
-    const {url,tickets}=await api('prepareDisplay',{id:item.id,path:photo.path})
-    const keys=Object.keys(tickets)
-    if(!keys.length) continue
-    const response=await fetch(url)
-    if(!response.ok) throw new Error('Não foi possível abrir o original.')
-    const blob=await response.blob(),processed=await processPhoto(blob,{thumbnail:false})
-    for(const key of keys) {
-      if(processed[key]) await sendFile(tickets[key],processed[key])
-      else skipped++
+    let done=false
+    for(let attempt=0;attempt<3 && !done;attempt++) {
+      try {
+        const {url,tickets}=await api('prepareDisplay',{id:item.id,path:photo.path})
+        const keys=Object.keys(tickets)
+        if(keys.length) {
+          const response=await fetch(url)
+          if(!response.ok) throw new Error('Não foi possível abrir o original.')
+          const blob=await response.blob(),processed=await processPhoto(blob,{thumbnail:false})
+          for(const key of keys) {
+            if(processed[key]) await sendFile(tickets[key],processed[key])
+            else skipped++
+          }
+        }
+        done=true;consecutive=0
+      } catch {
+        if(attempt<2) await new Promise(resolve=>setTimeout(resolve,1000*(attempt+1)))
+      }
     }
+    if(!done) {failed++;consecutive++}
+    if(consecutive>=3) return {skipped,failed:failed+photos.length-index-1}
   }
-  return skipped
+  return {skipped,failed}
 }
 async function admin(){
   if(!token) return form('Painel',local?'Demonstração local com acesso direto.':email,
@@ -379,8 +390,8 @@ async function admin(){
       optimize.onclick=async()=>{
         optimize.disabled=true
         try {
-          const skipped=await optimizeGallery(item,optimize)
-          await admin();notify(skipped?'Algumas versões de alta resolução não puderam ser geradas.':'Exibição otimizada.')
+          const {skipped,failed}=await optimizeGallery(item,optimize)
+          await admin();notify(failed?'Otimização parcial. Tente novamente para continuar.':skipped?'Algumas versões não puderam ser geradas.':'Exibição otimizada.')
         } catch(error){notify(error.message);optimize.disabled=false;optimize.textContent='Tentar otimizar novamente'}
       }
       status.append(optimize)

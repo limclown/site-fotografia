@@ -5,6 +5,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 ## Identidade e escopo
 
 - Domínio principal [limclown.com.br](https://limclown.com.br) e contato pics@limclown.com.br.
+- O ícone próprio do Limclown usa um L claro e um ponto violeta sobre fundo escuro. O SVG, o favicon e o ícone de atalho pertencem a este projeto.
 - Projeto independente do Ticketrix, com repositório, equipe Vercel e projeto Supabase próprios.
 - Arquivos locais em `D:\Sites\Site de fotos`.
 - O site atende ao portfólio, à seleção de fotos pelos clientes e à entrega de originais. A primeira versão não inclui venda de fotos ou gestão financeira.
