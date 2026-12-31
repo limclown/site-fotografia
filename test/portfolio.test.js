@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {buildPortfolio,publicPortfolio,preparePortfolioEdit} from '../lib/portfolio.js'
+import {buildPortfolio,publicPortfolio,preparePortfolioEdit,orderPages} from '../lib/portfolio.js'
 import {handle} from '../lib/gallery.js'
 
 const curated=[{slug:'musica',title:'Música',category:'Show',position:0,photos:[{src:'fotos/guitarra.jpg',alt:'Palco'}]}]
@@ -10,6 +10,21 @@ const photos=g=>g.photos
 const draft={title:'Nova página',category:'Show',description:'Descrição',position:2,hidden:false,
   photos:[{ref:'pasta/foto.jpeg',alt:'Retrato'}]}
 
+test('A ordem das pastas preserva edições e acompanha novas fotos na galeria de origem',()=>{
+  const initial=buildPortfolio(curated,galleries,[],photos)
+  const custom=preparePortfolioEdit(draft,initial,[])
+  const all=buildPortfolio(curated,galleries,[custom],photos)
+  const keys=all.pages.map(p=>p.key).reverse()
+  assert.throws(()=>orderPages([keys[0],keys[0],keys[2]],all,[custom]))
+  assert.throws(()=>orderPages(keys.slice(1),all,[custom]))
+  const edits=orderPages(keys,all,[custom])
+  const changed=structuredClone(galleries)
+  changed[0].photos.push({path:'pasta/retrato.jpeg'})
+  const result=publicPortfolio(buildPortfolio(curated,changed,edits,photos).pages)
+  assert.deepEqual(result.map(p=>p.id),keys)
+  assert.equal(result.find(p=>p.id===custom.page_key).description,draft.description)
+  assert.equal(result.find(p=>p.id==='gallery:publicada').photos.length,2)
+})
 test('Editor ordena, oculta e reutiliza somente fotos publicadas',()=>{
   const initial=buildPortfolio(curated,galleries,[],photos)
   assert.deepEqual(initial.pool.map(p=>p.ref),['fotos/guitarra.jpg','pasta/foto.jpeg'])

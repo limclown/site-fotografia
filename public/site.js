@@ -1,5 +1,6 @@
 import {mountPhotoImage,staticPhotoVariants} from './photo-delivery.js'
 import {processPhoto} from './photo-processing.js'
+import {agendaUI} from './agenda.js'
 
 const $ = selector => document.querySelector(selector)
 const app = $('#app')
@@ -376,7 +377,7 @@ async function admin(){
     })
   let items
   try{items=await api('list')}catch(error){logout();throw error}
-  app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
+  app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#agenda">Agenda e mensagens</a><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
     ${items.length?'':'Crie a primeira galeria para adicionar suas fotos.'}<div id="albums"></div></section>`+footer
   $('#out').onclick=logout
   for(const item of items){
@@ -563,20 +564,74 @@ async function portfolioEditor() {
   const {pages,pool}=await api('portfolioEditor')
   app.innerHTML=`<section><div class="row"><div><small>Painel do fotógrafo</small><h1>Páginas do portfólio</h1></div>
     <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="action" id="new-page">Nova página +</button></div></div>
-    <p>Edite os textos, a ordem e as fotos das páginas publicadas.</p><div id="portfolio-pages" class="grid"></div>
+    <div class="row order-bar"><p>Arraste as capas ou use as setas para ordenar as páginas.</p>
+      <button class="action" id="save-order" disabled>Salvar ordem</button></div>
+    <div id="portfolio-pages" class="grid"></div>
     <div id="portfolio-trash"></div></section>`+footer
   $('#new-page').onclick=()=>editPortfolioPage(null,pages,pool)
-  for(const page of pages.filter(p=>!p.deletedAt)) {
+  const active=pages.filter(p=>!p.deletedAt)
+  const list=$('#portfolio-pages'),save=$('#save-order')
+  for(const page of active) {
     const card=document.createElement('article')
     card.className='portfolio-card'
     const cover=page.photos.find(photo=>photo.cover)||page.photos[0]
-    card.innerHTML=`<div class="picture">${cover?visual(cover,page.title):''}</div>
+    card.innerHTML=`<div class="page-grip"><div class="picture drag-page">${cover?visual(cover,page.title):''}
+        <span class="grip-label">⠿ Arrastar</span></div></div>
+      <div class="row order-controls"><strong></strong><div class="tools">
+        <button class="pill up" aria-label="Mover página para antes">←</button>
+        <button class="pill down" aria-label="Mover página para depois">→</button></div></div>
       <small>${page.hidden?'Oculta':'Visível'} · ${page.photos.length} fotos</small><h3>${escapeHtml(page.title)}</h3>
       <p>${escapeHtml(page.category)}</p><div class="tools"><button class="pill edit-page">Editar página</button><button class="text danger delete-page">Excluir página</button>
       ${!page.hidden && page.photos.length?`<a class="text" href="${essayLink({id:page.key})}">Ver página</a>`:''}</div>`
     card.querySelector('.edit-page').onclick=()=>editPortfolioPage(page,pages,pool)
     card.querySelector('.delete-page').onclick=()=>deletePortfolioPage(page)
-    $('#portfolio-pages').append(card)
+    list.append(card)
+  }
+  const cards=Array.from(list.children)
+  function renumber() {
+    cards.forEach((card,index)=>{
+      card.querySelector('strong').textContent=pad(index+1)
+      card.querySelector('.up').disabled=index===0
+      card.querySelector('.down').disabled=index===cards.length-1
+    })
+  }
+  function movePage(card,to) {
+    const from=cards.indexOf(card)
+    if(from===to || to<0 || to>=cards.length || list.inert) return
+    list.insertBefore(card,from<to?cards[to].nextSibling:cards[to])
+    cards.splice(from,1)
+    cards.splice(to,0,card)
+    active.splice(to,0,active.splice(from,1)[0])
+    renumber()
+    save.disabled=false
+    save.textContent='Salvar ordem'
+  }
+  renumber()
+  for(const card of cards) {
+    for(const [selector,step] of [['.up',-1],['.down',1]]) {
+      card.querySelector(selector).onclick=()=>{
+        movePage(card,cards.indexOf(card)+step)
+        const button=card.querySelector(selector)
+        const focus=button.disabled?card.querySelector(step===1?'.up':'.down'):button
+        focus.focus({preventScroll:true})
+        card.scrollIntoView({block:'nearest'})
+      }
+    }
+    enableDrag(list,cards,card,card.querySelector('.drag-page'),'.page-grip',movePage)
+  }
+  save.onclick=async()=>{
+    save.disabled=true
+    list.inert=true
+    try {
+      await api('orderPages',{keys:active.map(p=>p.key)})
+      active.forEach((page,index)=>{page.position=index})
+      pages.sort((a,b)=>a.position-b.position)
+      current=0
+      await refreshPortfolio()
+      save.textContent='Ordem salva ✓'
+      notify('Ordem salva.')
+    } catch(error){notify(error.message);save.disabled=false}
+    finally{list.inert=false}
   }
   const deleted=pages.filter(p=>p.deletedAt)
   if(deleted.length) {
@@ -645,29 +700,38 @@ function enablePhotoSorting(list,photos) {
         row.scrollIntoView({block:'nearest'})
       }
     }
+    enableDrag(list,rows,row,handle,'.photo-grip',move)
+  }
+  updateRows()
+}
+function enableDrag(list,rows,row,handle,grip,move) {
     handle.onpointerdown=event=>{
-      if(!event.isPrimary || event.button!==0 || handle.disabled || rows.length<2) return
+      if(!event.isPrimary || event.button!==0 || handle.disabled || rows.length<2 || list.inert) return
       handle.setPointerCapture(event.pointerId)
       const origin=handle.getBoundingClientRect()
-      let y=event.clientY,target=row,frame
+      let x=event.clientX,y=event.clientY,target=row,frame
       function position() {
         if(!list.isConnected) return
         const speed=y<56 ? -12 : y>innerHeight-56 ? 12 : 0
         if(speed) window.scrollBy({top:speed,behavior:'instant'})
         const bounds=list.getBoundingClientRect()
-        const hit=document.elementFromPoint(bounds.left+bounds.width/2,Math.max(1,Math.min(y,innerHeight-1)))
-        const over=hit?.closest('.portfolio-photo-row')
+        const hit=document.elementFromPoint(Math.max(bounds.left,Math.min(x,bounds.right-1)),Math.max(1,Math.min(y,innerHeight-1)))
+        const over=hit?.closest('.portfolio-photo-row,.portfolio-card')
         const next=y<bounds.top?rows[0]:y>bounds.bottom?rows.at(-1):over
         if(next && next.parentElement===list && next!==target) {
           target.classList.remove('drop-before','drop-after')
           target=next
           if(target!==row) target.classList.add(rows.indexOf(target)<rows.indexOf(row)?'drop-before':'drop-after')
         }
-        handle.style.translate='0 '+(y-event.clientY+origin.top-row.querySelector('.photo-grip').getBoundingClientRect().top)+'px'
+        const anchor=row.querySelector(grip).getBoundingClientRect()
+        const dx=x-event.clientX+origin.left-anchor.left
+        const dy=y-event.clientY+origin.top-anchor.top
+        handle.style.translate=dx+'px '+dy+'px'
         if(speed) frame=requestAnimationFrame(position)
       }
       handle.onpointermove=e=>{
         if(e.pointerId!==event.pointerId) return
+        x=e.clientX
         y=e.clientY
         row.classList.add('sorting')
         cancelAnimationFrame(frame)
@@ -684,8 +748,6 @@ function enablePhotoSorting(list,photos) {
       }
       handle.onpointerup=handle.onlostpointercapture=end
     }
-  }
-  updateRows()
 }
 function editPortfolioPage(page,pages,pool) {
   const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||'',cover:!!p.cover}))}:
@@ -833,6 +895,7 @@ function editPortfolioPage(page,pages,pool) {
 async function refreshPortfolio() {
   try{albums=await api('catalog');catalogUnavailable=false}catch{albums=[];catalogUnavailable=true;notify('Atualize a página para recarregar o portfólio.')}
 }
+const agenda=agendaUI({app,api,footer,escapeHtml,notify,email,instagram})
 async function route(){
   if(viewer.open) viewer.close()
   resetTone(document.body)
@@ -860,11 +923,12 @@ async function route(){
       app.innerHTML='<section><h1>Ensaio indisponível</h1><a class="pill" href="#portfolio">Voltar ao portfólio</a></section>'+footer
       return
     }
-    if(page==='contato'){
-      app.innerHTML=`<section class="contact"><small>Contato</small><h1>Vamos <em>conversar?</em></h1>
-        <div class="tools"><a class="action" href="mailto:${email}">${email} ${arrow}</a>
-        <a class="pill" href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></div></section>`+footer
-      return
+    if(page==='contato') return await agenda.contact()
+    if(page==='agenda' || page==='pedido' || page==='conversa'){
+      if(page!=='conversa' && !token){location.hash='painel';return}
+      app.innerHTML='<div role="status" class="loading">Abrindo agenda…</div>'
+      if(page==='agenda') return await agenda.inbox()
+      return await agenda.thread(arg,page==='pedido')
     }
     if(page==='painel') return await admin()
     if(page==='portfolio-editor') return await portfolioEditor()
@@ -884,6 +948,9 @@ async function route(){
         location.hash='galeria/'+value
       })
   }catch(error){
+    if(['agenda','pedido','conversa'].includes(page) && !app.querySelector('section')) {
+      app.innerHTML='<section><h1>Atendimento indisponível</h1><a class="pill" href="'+(page==='conversa'?'#contato':'#painel')+'">Voltar</a></section>'+footer
+    }
     notify(error.message)
     if(page==='galeria') location.hash='cliente'
   }

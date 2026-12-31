@@ -18,6 +18,13 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - Na capa, a foto do guitarrista preenche o quadro com recorte proporcional, priorizando as mãos e a guitarra. Na visualização ampliada, a foto aparece inteira.
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
+- O fotógrafo pode arrastar as capas ou usar as setas em Editar páginas do portfólio e publicar com Salvar ordem. Páginas ocultas continuam no painel e as excluídas ficam na lixeira.
+
+### Agenda e atendimento
+
+- Em Contato, o cliente escolhe o dia e informa nome, e-mail ou telefone e detalhes do ensaio. O calendário considera o horário de Brasília.
+- O pedido fica pendente até o fotógrafo confirmar o dia em Agenda e mensagens. Dias confirmados ou bloqueados ficam cinza, riscados e indisponíveis. Cancelar uma confirmação ou liberar um bloqueio reabre o dia.
+- A resposta é enviada na conversa interna. O cliente guarda o link privado para acompanhar o pedido. O banco guarda apenas o resumo criptográfico do código de acesso. A agenda pública exibe somente as datas ocupadas.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
 - A exibição escolhe versões WebP de até 640 ou 1.280 pixels conforme a tela, a conexão e a preferência de economia de dados do navegador. O visualizador usa prévias e não solicita o original automaticamente.
 - Quando o navegador informa a conexão, a interface considera a velocidade e a economia de dados. Sem essa informação, escolhe a prévia pelo tamanho da tela. As fotos fora da área visível carregam sob demanda. A interface evita baixar uma segunda versão de uma foto já exibida.

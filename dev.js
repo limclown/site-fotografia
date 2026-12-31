@@ -51,10 +51,31 @@ async function save(data) {
   await pendingWrite
   return data
 }
+const bookings=[],messages=[]
 const db = {
+  busyDates:(start,end='9999-12-31')=>bookings.filter(b=>b.day>=start && b.day<=end && ['confirmed','blocked'].includes(b.status)).map(b=>b.day),
+  createBooking(data){
+    if(data.status==='blocked' && this.busyDates(data.day,data.day).length) throw Error('Data ocupada.')
+    bookings.unshift({id:randomUUID(),status:'pending',created_at:new Date().toISOString(),...data})
+    return {}
+  },
+  inbox:()=>bookings.map(({access_hash,...item})=>({...item,photo_messages:messages.filter(m=>m.booking_id===item.id).slice(-1)})),
+  getBooking:filter=>bookings.find(b=>Object.entries(filter).every(([key,value])=>b[key]===value)),
+  updateBooking(item,status){
+    if(status==='confirmed' && this.busyDates(item.day,item.day).length) throw Error('Data ocupada.')
+    item.status=status
+  },
+  unblock:id=>{const i=bookings.findIndex(b=>b.id===id && b.status==='blocked');if(i>=0) bookings.splice(i,1)},
+  messages:id=>messages.filter(m=>m.booking_id===id),
+  addMessage:msg=>{messages.push({...msg,created_at:new Date().toISOString()})},
   all:()=>albums,
   curated:()=>collection,
   portfolioEdits:()=>edits,
+  async savePortfolioOrder(rows) {
+    const keys=new Set(rows.map(row=>row.page_key))
+    edits.splice(0,edits.length,...edits.filter(e=>!keys.has(e.page_key)),...rows)
+    await saveEdits()
+  },
   portfolioAssets:()=>assets,
   async registerPortfolioAsset(path) {
     if(!assets.some(a=>a.path===path)) assets.push({path})
