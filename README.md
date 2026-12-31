@@ -22,7 +22,7 @@ Com seleção, o cliente escolhe as prévias no link. Confirme a escolha no pain
 
 O painel permite editar o nome e apagar a galeria. A publicação no portfólio é independente e exibe as prévias. Ao revogar um link, URLs de imagens já emitidas podem continuar válidas por até uma hora.
 
-A exibição escolhe automaticamente versões leves conforme a tela e a conexão. O visualizador usa prévias de até 1.280 pixels e evita baixar o original para exibição. No rodapé, **Economia de dados** mantém imagens menores. Os downloads mantêm os arquivos originais. Para galerias anteriores à geração das versões WebP, use **Otimizar exibição de fotos antigas** no painel.
+A exibição escolhe automaticamente versões leves conforme a tela, a conexão e a preferência de economia de dados do navegador. O visualizador usa prévias de até 1.280 pixels e evita baixar o original para exibição. Os downloads mantêm os arquivos originais. Para galerias anteriores à geração das versões WebP, use **Otimizar exibição de fotos antigas** no painel.
 
 As prévias de alta qualidade são geradas nas dimensões da imagem quando possível. Arquivos muito grandes ou navegadores sem suporte a WebP podem usar a prévia JPEG até a entrega. As variantes ocupam espaço adicional no armazenamento.
 

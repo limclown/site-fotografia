@@ -19,7 +19,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
-- A exibição escolhe versões WebP de até 640 ou 1.280 pixels conforme a tela e a conexão. O visualizador usa prévias e não solicita o original automaticamente. O visitante pode ativar Economia de dados no rodapé.
+- A exibição escolhe versões WebP de até 640 ou 1.280 pixels conforme a tela, a conexão e a preferência de economia de dados do navegador. O visualizador usa prévias e não solicita o original automaticamente.
 - Quando o navegador informa a conexão, a interface considera a velocidade e a economia de dados. Sem essa informação, escolhe a prévia pelo tamanho da tela. As fotos fora da área visível carregam sob demanda. A interface evita baixar uma segunda versão de uma foto já exibida.
 - O arquivo enviado é preservado para download. Para prévias, o site gera versões WebP quando o navegador consegue processá-las. O painel oferece otimização das fotos antigas.
 - As fotos aparecem sem nomes ou legendas abaixo das miniaturas. As descrições acessíveis ficam nos atributos das imagens. Os downloads individuais e o ZIP usam nomes numerados. Os nomes originais ficam disponíveis apenas para o processamento interno do fotógrafo.
@@ -52,6 +52,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 - O fotógrafo acessa **Editar páginas do portfólio** no painel. Pode alterar título, categoria, descrição, ordem e visibilidade, criar páginas e escolher fotos já disponíveis no portfólio.
 - A primeira foto é a capa. As setas alteram a ordem e a descrição acessível é usada por leitores de tela. Miniaturas não exibem legendas abaixo.
+- O editor mostra a prévia de cada foto. Quando faltam versões reduzidas, o painel pode usar o original como último recurso, com carregamento sob demanda.
 - O fotógrafo pode enviar fotos diretamente ao editor de uma página, em JPEG, PNG ou WebP de até 50 MB cada. O original é preservado e as versões de exibição são geradas no envio. A foto só aparece ao público depois que a página é salva e está visível.
 - A edição do portfólio preserva os arquivos e as galerias privadas. Se uma galeria deixar de ser pública, suas fotos deixam de aparecer nas páginas que as referenciam.
 - O fotógrafo pode restaurar a versão original de uma página de origem.

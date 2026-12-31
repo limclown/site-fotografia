@@ -154,15 +154,21 @@ http.createServer(async(req,res)=>{
     if(path==='api/gallery' && req.method==='POST' && req.headers['content-type']==='application/json'){
       let body=''
       for await(const chunk of req) body+=chunk
-      const result=await handle(db,JSON.parse(body),req.headers.authorization?.slice(7))
+      const input=JSON.parse(body)
+      const result=await handle(db,input,req.headers.authorization?.slice(7))
       const payload=structuredClone(result)
       const photos=[...(Array.isArray(payload)?payload:[payload]).flatMap(album=>[...(album?.photos||[]),...(album?.finals||[])]),
         ...(payload?.pages||[]).flatMap(page=>page.photos||[])]
       for(const photo of photos) if(photo.path) {
-        photo.src=db.sign(photo.path+'.preview.jpg')
         const available=await db.displayAvailable(photo.path)
+        let preview
+        try {await access(dir+'/'+photo.path+'.preview.jpg');preview=db.sign(photo.path+'.preview.jpg')} catch {}
+        const editorPreview=['portfolioEditor','previewPortfolioPhoto','attachPortfolioUpload'].includes(input.action)
+        const src=preview || (available.includes('medium')?db.sign(photo.path+displaySuffix.medium):null) ||
+          (available.includes('small')?db.sign(photo.path+displaySuffix.small):null) || (editorPreview?db.sign(photo.path):null)
+        if(src) photo.src=src
         if(available.includes('small') || available.includes('medium')) {
-          photo.variants={medium:photo.src}
+          photo.variants=preview?{medium:preview}:{}
           for(const key of available.filter(key=>key!=='full')) photo.variants[key]=db.sign(photo.path+displaySuffix[key])
         }
         delete photo.original

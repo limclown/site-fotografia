@@ -15,27 +15,18 @@ let timeout
 let token = sessionStorage.getItem('owner')
 let viewIndex, viewed, clientAlbum, chosen
 const tones=new Map(), toneRequests=new WeakMap()
-let photoQuality=localStorage.getItem('photoQuality')==='economy'?'economy':'auto'
 const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection
-const imageSettings=()=>({quality:photoQuality,connection,dpr:window.devicePixelRatio||1})
+const imageSettings=()=>({connection,dpr:window.devicePixelRatio||1})
 function mountImages(root=document,force=false) {
   root.querySelectorAll('img[data-photo]').forEach(img=>mountPhotoImage(img,{...imageSettings(),force}))
-  root.querySelectorAll('[data-data-mode]').forEach(btn=>btn.setAttribute('aria-pressed',String(photoQuality==='economy')))
 }
 new MutationObserver(records=>{
   for(const record of records) for(const node of record.addedNodes) {
     if(node.nodeType!==1) continue
     if(node.matches('img[data-photo]')) mountPhotoImage(node,imageSettings())
-    if(node.matches('[data-data-mode]')) node.setAttribute('aria-pressed',String(photoQuality==='economy'))
     mountImages(node)
   }
 }).observe(document.body,{childList:true,subtree:true})
-document.addEventListener('click',event=>{
-  if(!event.target.closest('[data-data-mode]')) return
-  photoQuality=photoQuality==='economy'?'auto':'economy'
-  localStorage.setItem('photoQuality',photoQuality)
-  mountImages(document,true)
-})
 connection?.addEventListener?.('change',()=>mountImages(document,true))
 let resizeTimer
 window.addEventListener('resize',()=>{
@@ -108,8 +99,9 @@ async function api(action,data={}) {
   return response
 }
 function visual(photo,alt='',view='grid') {
-  if(!photo.src) return '<span class="unavailable">Prévia indisponível</span>'
-  const sources={src:photo.src,variants:photo.variants||staticPhotoVariants(photo.src)}
+  const src=photo.src||photo.variants?.medium||photo.variants?.small
+  if(!src) return '<span class="unavailable">Prévia indisponível</span>'
+  const sources={src,variants:photo.variants||staticPhotoVariants(src)}
   return `<img class="visual" alt="${escapeHtml(photo.alt||alt)}" data-view="${view}" data-photo="${escapeHtml(JSON.stringify(sources))}" loading="${view==='grid'||view==='thumb'?'lazy':'eager'}">`
 }
 function heading(title){
@@ -117,7 +109,7 @@ function heading(title){
   const last=words.pop()
   return words.join(' ')+' <em>'+last+'</em>'
 }
-const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><button class="text" data-data-mode aria-pressed="false">Economia de dados</button><a href="#painel">Painel do fotógrafo</a></footer>`
+const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><a href="#painel">Painel do fotógrafo</a></footer>`
 const pad = n=>String(n).padStart(2,'0')
 const essayLink=(item,index)=>'#ensaio/'+(item.id?encodeURIComponent(item.id):index)
 function home(){
@@ -559,7 +551,22 @@ function editPortfolioPage(page,pages,pool) {
   const byRef=new Map(pool.map(p=>[p.ref,p]))
   for(const item of pages) for(const photo of item.photos) {
     const entry=byRef.get(photo.ref)
-    if(entry && photo.src) Object.assign(entry,{src:photo.src,variants:photo.variants})
+    if(entry && (photo.src || photo.variants)) Object.assign(entry,photo)
+    else if(!entry && photo.ref) byRef.set(photo.ref,photo)
+  }
+  let previewObserver
+  const previewTargets=new WeakMap()
+  async function loadPreview(picture) {
+    const {photo,label}=previewTargets.get(picture)
+    try {
+      const result=await api('previewPortfolioPhoto',{ref:photo.ref})
+      const preview=result.photos?.[0]
+      if(!preview || !(preview.src || preview.variants?.medium || preview.variants?.small)) throw Error('Prévia indisponível')
+      Object.assign(photo,preview)
+      if(picture.isConnected) picture.innerHTML=visual(photo,label,'thumb')
+    } catch {
+      if(picture.isConnected) picture.innerHTML='<span class="unavailable">Prévia indisponível</span>'
+    }
   }
   function sync() {
     const fields=$('#portfolio-form').elements
@@ -570,6 +577,12 @@ function editPortfolioPage(page,pages,pool) {
     draft.hidden=fields.namedItem('hidden').checked
   }
   function render() {
+    previewObserver?.disconnect()
+    previewObserver=new IntersectionObserver(entries=>{
+      for(const entry of entries) if(entry.isIntersecting) {
+        previewObserver.unobserve(entry.target);loadPreview(entry.target)
+      }
+    },{rootMargin:'200px'})
     app.innerHTML=`<section><small>Painel do fotógrafo</small><h1>${page?'Editar página':'Nova página'}</h1>
       <form id="portfolio-form" class="portfolio-editor">
       <label>Título<input name="title" required maxlength="60" value="${escapeHtml(draft.title)}"></label>
@@ -601,6 +614,12 @@ function editPortfolioPage(page,pages,pool) {
       row.querySelector('.down').onclick=()=>{sync();[draft.photos[index],draft.photos[index+1]]=[draft.photos[index+1],draft.photos[index]];render()}
       row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(index,1);render()}
       list.append(row)
+      if(photo.path && !photo.src && !photo.variants?.medium && !photo.variants?.small) {
+        const picture=row.querySelector('.picture')
+        picture.innerHTML='<span class="unavailable">Carregando prévia…</span>'
+        previewTargets.set(picture,{photo,label:'Foto '+pad(index+1)})
+        previewObserver.observe(picture)
+      }
     }
     const used=new Set(draft.photos.map(p=>p.ref))
     select.append(new Option('Selecione uma foto',''))

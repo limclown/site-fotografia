@@ -7,7 +7,8 @@ export default async function handler(req,res) {
   if(!configured) return res.status(503).json({error:'Galerias em configuração.'})
   try {
     const result=await handle(db,req.body,req.headers.authorization?.replace(/^Bearer /,''))
-    await db.signPreviews(result)
+    const editorPreview=['portfolioEditor','previewPortfolioPhoto','attachPortfolioUpload'].includes(req.body?.action)
+    await db.signPreviews(result,{allowOriginalFallback:editorPreview})
     res.json(result)
   } catch(error) {
     res.status(400).json({error:error.message})

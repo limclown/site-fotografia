@@ -1,12 +1,12 @@
 import {staticPhotos} from './photo-manifest.js'
 
 // Escolhe uma prévia adequada sem baixar o original para exibição.
-export function choosePhotoSource(photo,{width=0,dpr=1,view='grid',quality='auto',connection}={}) {
+export function choosePhotoSource(photo,{width=0,dpr=1,view='grid',connection}={}) {
   const variants=photo.variants||{}
   const small=variants.small||variants.medium||photo.src
   const medium=variants.medium||variants.small||photo.src
   const type=connection?.effectiveType
-  const saving=quality==='economy' || connection?.saveData || ['slow-2g','2g','3g'].includes(type) ||
+  const saving=connection?.saveData || ['slow-2g','2g','3g'].includes(type) ||
     (typeof connection?.downlink==='number' && connection.downlink<1.5) ||
     (typeof connection?.rtt==='number' && connection.rtt>500)
   if(view==='thumb' || saving) return small
@@ -18,7 +18,7 @@ export function staticPhotoVariants(src) {
   return Object.hasOwn(staticPhotos,src)?staticPhotos[src]:undefined
 }
 
-export function mountPhotoImage(image,{quality='auto',connection,dpr=1,force=false}={}) {
+export function mountPhotoImage(image,{connection,dpr=1,force=false}={}) {
   if(image.dataset.mounted && !force) return
   // Uma imagem já recebida pode continuar sendo exibida sem nova transferência.
   if(image.complete && image.naturalWidth>0) return
@@ -29,7 +29,7 @@ export function mountPhotoImage(image,{quality='auto',connection,dpr=1,force=fal
   const photo=JSON.parse(image.dataset.photo),view=image.dataset.view||'grid'
   const parent=view==='viewer' ? image.closest('#frame') : image.parentElement
   const width=parent?.getBoundingClientRect().width || window.innerWidth
-  const source=choosePhotoSource(photo,{width,dpr,view,quality,connection})
+  const source=choosePhotoSource(photo,{width,dpr,view,connection})
   const variants=photo.variants||{}
   const candidates=[...new Set([source,variants.small,variants.medium,photo.src].filter(Boolean))]
   const tried=new Set([source])

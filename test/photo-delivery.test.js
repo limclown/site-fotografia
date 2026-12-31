@@ -14,7 +14,7 @@ test('A exibição adapta a qualidade à conexão e ao tamanho',()=>{
   assert.equal(choosePhotoSource(photo,{view:'viewer',connection:{effectiveType:'2g'}}),'small')
   assert.equal(choosePhotoSource(photo,{view:'viewer',width:1200,connection:{effectiveType:'3g'}}),'small')
   assert.equal(choosePhotoSource(photo,{view:'hero',connection:{saveData:true}}),'small')
-  assert.equal(choosePhotoSource(photo,{view:'viewer',width:1200,quality:'economy'}),'small')
+  assert.equal(choosePhotoSource(photo,{view:'viewer',width:1200,connection:{saveData:true}}),'small')
   assert.equal(choosePhotoSource(photo,{view:'viewer',width:1200,connection:{downlink:0.5}}),'small')
   assert.equal(choosePhotoSource(photo,{view:'viewer',width:1200,connection:{rtt:700}}),'small')
   assert.equal(choosePhotoSource(photo,{view:'grid',width:250,dpr:2}),'small')
@@ -39,6 +39,18 @@ test('As prévias não assinam originais nem versões de resolução completa',a
   assert.deepEqual(calls,['galeria/foto.jpeg.preview.jpg','galeria/foto.jpeg.small.webp','galeria/foto.jpeg.medium.webp'])
   assert.equal(photo.variants.full,undefined)
   assert.equal(photo.original,undefined)
+})
+test('O editor usa versões reduzidas e recorre ao original somente quando falta prévia',async()=>{
+  const paths=new Set(['a/foto.jpeg','a/outra.jpeg','a/outra.jpeg.medium.webp']),calls=[]
+  const signer={async signedPaths(keys){calls.push(...keys);return new Map(keys.filter(p=>paths.has(p)).map(p=>[p,'url:'+p]))}}
+  const photos=[{path:'a/foto.jpeg'},{path:'a/outra.jpeg'}]
+  await db.signPreviews.call(signer,{pages:[{photos}]},{allowOriginalFallback:true})
+  assert.equal(photos[0].src,'url:a/foto.jpeg')
+  assert.equal(photos[1].src,'url:a/outra.jpeg.medium.webp')
+  assert.ok(calls.includes('a/foto.jpeg') && !calls.includes('a/outra.jpeg'))
+  const publicPhoto={path:'a/foto.jpeg'}
+  await db.signPreviews.call(signer,[{photos:[publicPhoto]}])
+  assert.equal(publicPhoto.src,undefined)
 })
 test('Variantes de upload exigem acesso do fotógrafo e nomes permitidos',async()=>{
   const item={id:'00000000-0000-0000-0000-000000000001',photos:[],selected:[]}
