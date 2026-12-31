@@ -85,6 +85,10 @@ test('Somente o fotógrafo pode renomear e apagar uma galeria',async()=>{
   await assert.rejects(handle(db,{action:'rename',id:'id',title:'Novo'}))
   await assert.rejects(handle(db,{action:'rename',id:'id',title:'  '},'owner'))
   assert.deepEqual(await handle(db,{action:'rename',id:'id',title:' Novo '},'owner'),{title:'Novo'})
+  await assert.rejects(handle(db,{action:'rename',id:'id',title:'Novo',category:'   '},'owner'))
+  assert.deepEqual(await handle(db,{action:'rename',id:'id',title:'Portfólio',category:' Recap 2026 '},'owner'),
+    {title:'Portfólio',category:'Recap 2026'})
+  assert.equal(db.all()[0].category,'Recap 2026')
   const item=db.all()[0]
   let attempts=0,finished=false
   db.beginDelete=()=>{item.deleting_at='agora';item.published=false;item.code='revogado'}

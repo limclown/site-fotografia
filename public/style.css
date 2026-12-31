@@ -20,6 +20,8 @@ header{padding:27px var(--edge);position:relative;border-bottom:1px solid var(--
 
 .brand{font: bold 40px/1 Georgia,serif;letter-spacing:-2.7px}
 .brand span{color:#a69bfa}
+.edit-category{font:inherit;text-transform:inherit;letter-spacing:inherit;text-decoration:underline dotted;text-underline-offset:4px}
+.edit-category:hover{color:var(--ink)}
 nav{position:absolute;left:50%;transform:translateX(-50%);gap:42px}
 nav a,.pill,.action,.controls{font-size:14px;font-weight:500}
 nav a{position:relative;padding:8px 0}

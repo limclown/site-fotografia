@@ -2,6 +2,12 @@
 
 Portfólio pessoal do Limclown, com seleção e entrega de fotos. O contato é pics@limclown.com.br.
 
+## Forma de trabalho no Limclown
+
+- Execute as tarefas com **gpt-6-luna** no nível Máximo (`max`). Verifique o resultado com **gpt-6.2-sol** no nível Médio (`medium`). Registre qualquer etapa que o ambiente impedir.
+- Trabalhe em `D:\Sites\Site de fotos`, com os arquivos temporários em `.local`. Use apenas o repositório `limclown/site-fotografia` e os projetos exclusivos do Limclown.
+- Teste o fluxo alterado, publique pela branch `main` e confira a versão no domínio do Limclown.
+
 ## Prévia local
 
 No Windows com Node 22 ou superior, abra `Abrir Limclown.cmd`. Também é possível executar `node dev.js` e acessar http://127.0.0.1:4173/. O painel local usa acesso direto e arquivos em `.local`. O servidor local só aceita conexões de loopback. Execute `node --test` para verificar as regras das galerias.
@@ -13,6 +19,12 @@ No Windows com Node 22 ou superior, abra `Abrir Limclown.cmd`. Também é possí
 3. Após publicar, vincule limclown.com.br e www.limclown.com.br. Verifique o login em /#painel e o acesso em outra sessão com uma galeria de teste.
 
 As migrações são compatíveis com a versão anterior da API. A sincronização mantém os metadados das fotos e seleções em tabelas relacionadas. Alterações nas galerias devem ser feitas pelo painel.
+
+## Avisos da agenda
+
+Na Vercel, configure `ZOHO_SMTP_PASSWORD` como segredo de produção com a senha de aplicativo de `pics@limclown.com.br`. O servidor usa a porta 465 com TLS e o host `smtppro.zoho.com`. Se o painel da conta indicar outro servidor, defina `ZOHO_SMTP_HOST` com o host informado pela Zoho. Publique novamente após salvar as variáveis.
+
+O fotógrafo recebe o link do pedido e o cliente recebe o link privado da conversa. A cada resposta do fotógrafo, o cliente recebe um aviso para consultar a conversa. Se o envio falhar, a solicitação ou mensagem continua salva e o site avisa quem a enviou.
 
 ## Uso
 

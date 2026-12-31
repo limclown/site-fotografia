@@ -373,6 +373,7 @@ async function admin(){
     'Entrar',async data=>{
       token=(await api('login',data)).token
       sessionStorage.setItem('owner',token)
+      if(location.hash.startsWith('#pedido/')) return route()
       await admin()
     })
   let items
@@ -387,12 +388,13 @@ async function admin(){
         <p>O link foi desativado. Conclua a remoção dos arquivos.</p>
         <button class="pill danger remove">Tentar apagar novamente</button>`
     } else {
-    el.innerHTML=`<small>${escapeHtml(item.category)} · ${item.photos.length} fotos · ${item.mode==='selection'?'Com seleção':'Entrega direta'}</small><h3>${escapeHtml(item.title)}</h3>
+    el.innerHTML=`<small><button class="edit-category" title="Editar categoria">${escapeHtml(item.category)}</button> · ${item.photos.length} fotos · ${item.mode==='selection'?'Com seleção':'Entrega direta'}</small><h3>${escapeHtml(item.title)}</h3>
       <div class="tools"><button class="action add">Adicionar fotos</button><input type="file" multiple hidden accept="image/jpeg,image/webp,image/png">
       <button class="pill copy">Copiar link do cliente</button><button class="text rotate">Revogar link</button>
-      <button class="pill edit">Editar nome</button><button class="pill danger remove">Apagar galeria</button></div>
+      <button class="pill edit">Editar nome e categoria</button><button class="pill danger remove">Apagar galeria</button></div>
       <form class="rename-form" hidden><label>Nome da galeria<input name="title" required maxlength="60"></label>
-      <div class="tools"><button class="action" type="submit">Salvar nome</button><button class="pill cancel" type="button">Cancelar</button></div></form>
+      <label>Categoria exibida acima do título<input name="category" required maxlength="30" placeholder="Ex. Recap 2025"></label>
+      <div class="tools"><button class="action" type="submit">Salvar nome e categoria</button><button class="pill cancel" type="button">Cancelar</button></div></form>
       <div class="tools"><label><input type="checkbox" class="published" ${item.published?'checked':''}> Publicar no portfólio</label>
       <label><input type="checkbox" class="delivered" ${item.delivered?'checked':''}> Liberar entrega ao cliente</label></div>
       <div class="selection-status"></div><div class="finals"></div><div class="grid"></div>`
@@ -407,14 +409,17 @@ async function admin(){
     }
     if(item.deleting_at) continue
     const rename=find('.rename-form'),title=rename.querySelector('[name=title]')
+    const category=rename.elements.category
     title.value=item.title
+    category.value=item.category
     find('.edit').onclick=()=>{rename.hidden=false;title.focus()}
-    find('.cancel').onclick=()=>{rename.hidden=true;title.value=item.title}
+    find('.edit-category').onclick=()=>{rename.hidden=false;category.focus();category.select()}
+    find('.cancel').onclick=()=>{rename.hidden=true;title.value=item.title;category.value=item.category}
     rename.onsubmit=async e=>{
       e.preventDefault()
       const submit=rename.querySelector('[type=submit]')
       submit.disabled=true
-      try{await api('rename',{id:item.id,title:title.value});await admin();notify('Nome atualizado.')}
+      try{await api('rename',{id:item.id,title:title.value,category:category.value});await refreshPortfolio();await admin();notify('Galeria atualizada.')}
       catch(error){notify(error.message);submit.disabled=false}
     }
     find('.add').disabled=Boolean(item.confirmed_at || item.delivered)
@@ -790,7 +795,7 @@ function editPortfolioPage(page,pages,pool) {
     app.innerHTML=`<section class="editing"><small>Painel do fotógrafo</small><h1>${page?'Editar página':'Nova página'}</h1>
       <form id="portfolio-form" class="portfolio-editor">
       <label>Título<input name="title" required maxlength="60" value="${escapeHtml(draft.title)}"></label>
-      <label>Categoria<input name="category" required maxlength="30" value="${escapeHtml(draft.category)}"></label>
+      <label>Categoria exibida acima do título<input name="category" required maxlength="30" placeholder="Ex. Recap 2025" value="${escapeHtml(draft.category)}"></label>
       <label>Descrição<textarea name="description" maxlength="1000" rows="4">${escapeHtml(draft.description)}</textarea></label>
       <label>Ordem no portfólio<input name="position" type="number" min="0" max="9999" required value="${draft.position}"></label>
       <label class="inline-check"><input name="hidden" type="checkbox" ${draft.hidden?'checked':''}> Ocultar página do público</label>
@@ -925,6 +930,7 @@ async function route(){
     }
     if(page==='contato') return await agenda.contact()
     if(page==='agenda' || page==='pedido' || page==='conversa'){
+      if(page==='pedido' && !token) return await admin()
       if(page!=='conversa' && !token){location.hash='painel';return}
       app.innerHTML='<div role="status" class="loading">Abrindo agenda…</div>'
       if(page==='agenda') return await agenda.inbox()

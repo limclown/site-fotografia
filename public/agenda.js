@@ -52,6 +52,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     button.disabled=true
     return work().catch(error=>notify(error.message)).finally(()=>{button.disabled=false})
   }
+  let deliveryNotice
   async function contact(){
     render(`<small>Contato</small><h1>Vamos <em>conversar?</em></h1>
       <div class="booking-layout">
@@ -63,9 +64,9 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         <form id="booking-form">
           <h2>Solicitar agendamento</h2><p id="chosen-day" role="status">Selecione um dia no calendário.</p>
           <label>Nome<input name="name" required maxlength="80" autocomplete="name"></label>
-          <label>E-mail<input type="email" name="email" maxlength="160" autocomplete="email"></label>
+          <label>E-mail para receber o link privado<input type="email" name="email" maxlength="160" required autocomplete="email"></label>
           <label>Telefone ou WhatsApp<input type="tel" name="phone" maxlength="35" autocomplete="tel"></label>
-          <p>Informe pelo menos um meio de contato.</p>
+          <p>O telefone é opcional. Você receberá um aviso por e-mail quando o fotógrafo responder.</p>
           <label>Sobre o ensaio<textarea name="details" required maxlength="1000" rows="4" placeholder="Tipo de ensaio, cidade e horário desejado"></textarea></label>
           <button class="action" disabled>Solicitar agendamento</button>
         </form>
@@ -85,10 +86,10 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       event.preventDefault()
       if(!day || submit.disabled) return
       const fields=Object.fromEntries(new FormData(form))
-      if(!fields.email.trim() && !fields.phone.trim()) return notify('Informe e-mail ou telefone.')
       submit.disabled=true
       try {
-        const {access}=await api('book',{...fields,day})
+        const {access,clientSent}=await api('book',{...fields,day})
+        deliveryNotice={access,clientSent}
         location.hash='conversa/'+access
       } catch(error) {
         notify(error.message)
@@ -183,6 +184,14 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     if(!owner){
       const link=find('.private-link input')
       link.value=location.href
+      if(deliveryNotice?.access===value){
+        const notice=document.createElement('p')
+        notice.setAttribute('role','status')
+        notice.textContent=deliveryNotice.clientSent?'Pedido recebido. Enviamos o link privado por e-mail.':
+          'Pedido recebido. O envio por e-mail falhou. Copie e guarde o link abaixo para voltar à conversa.'
+        find('.private-link').prepend(notice)
+        deliveryNotice=null
+      }
       link.onclick=()=>link.select()
       find('#copy-link').onclick=async()=>{
         try {await navigator.clipboard.writeText(link.value);notify('Link copiado.')}
@@ -243,7 +252,8 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       const message=form.elements.message
       return busy(form.querySelector('button'),async()=>{
         const sent=message.value
-        await api('message',{...key,message:sent})
+        const result=await api('message',{...key,message:sent})
+        if(owner) notify(result.emailSent?'Resposta salva e aviso enviado por e-mail.':'Resposta salva. O aviso por e-mail falhou.')
         if(message.value===sent) message.value=''
         await refresh()
         log.scrollTop=log.scrollHeight

@@ -41,7 +41,7 @@ test('Agenda pública revela somente datas ocupadas e impede pedidos em dias ind
 test('Cada link dá acesso somente à conversa do próprio pedido',async()=>{
   const db=fixture()
   const first=await handle(db,draft)
-  const second=await handle(db,{...draft,email:null,phone:'(47) 99999-9999'})
+  const second=await handle(db,{...draft,email:'bia@example.org',phone:'(47) 99999-9999'})
   const [{id,access_hash}]=await db.inbox()
   assert.notEqual(access_hash,first.access)
   await assert.rejects(handle(db,{action:'inbox'}))

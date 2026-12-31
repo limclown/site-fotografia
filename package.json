@@ -2,6 +2,14 @@
   "name": "limclown-fotos",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "node dev.js", "test": "node --test" },
-  "engines": { "node": ">=22" }
+  "scripts": {
+    "dev": "node dev.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "nodemailer": "11.4.1"
+  }
 }
