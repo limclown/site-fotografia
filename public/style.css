@@ -1,6 +1,6 @@
 *{box-sizing:border-box}
 :root{--paper:#101116;--ink:#f6f4ef;--edge:5.3vw;--line:#393b43;--photo-radius:16px;scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Arial,sans-serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Arial,sans-serif;transition:background-color .45s}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button,input,select{font:inherit;color:inherit}
 button{padding:0;border:none;background:none}
@@ -65,7 +65,7 @@ label{display:block;margin:20px 0}
 input,select{color:#161721;background:white;padding:14px;border:1px solid var(--line);border-radius:7px;display:block;width:100%;margin-top:6px}
 input[type=checkbox]{display:inline;width:auto;accent-color:#f6f4ef}
 #notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#272621;color:white;padding:15px 24px;border-radius:8px;z-index:5}
-dialog{padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#10100f;color:white}
+dialog{padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:var(--paper);color:white}
 #frame{position:absolute;inset:60px 16px 80px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}
 #frame .visual{position:static;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--photo-radius)}
 dialog button{position:absolute;background:#14141488}
@@ -78,6 +78,11 @@ dialog .next{right:2%;top:46%}
 .chosen{background:#fff;color:#a03632}
 .muted{color:#b6b6be}
 article{border-top:1px solid var(--line);padding:20px 0}
+.archive-form,.rename-form{margin:0;width:auto}
+.rename-form{max-width:490px;padding:12px 0}
+.danger{color:#ffb4aa;border-color:#b95b50}
+.final-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+.final-row span{flex:1;min-width:160px}
 @media(min-width:761px) and (max-width:1100px) and (orientation:portrait){
  .hero{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:32px;min-height:0}
  .story{grid-column:1;grid-row:1}

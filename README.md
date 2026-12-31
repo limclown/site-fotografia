@@ -16,8 +16,10 @@ As migrações são compatíveis com a versão anterior da API. A sincronizaçã
 
 ## Uso
 
-Em **Painel do fotógrafo**, crie uma galeria e adicione arquivos JPEG, PNG ou WebP de até 50 MB cada. Compartilhe o link privado com o cliente. Quem tiver o link poderá ver as prévias e registrar a seleção compartilhada da galeria. A última seleção enviada substitui a anterior.
+Em **Painel do fotógrafo**, crie uma galeria e escolha **Com seleção** ou **Entrega direta**. Adicione arquivos JPEG, PNG ou WebP de até 50 MB cada e compartilhe o link privado com o cliente.
 
-O painel mostra os nomes dos arquivos escolhidos. Encerrar a seleção libera o download de todos os originais da galeria para quem tiver o link. A publicação no portfólio é independente e exibe as prévias. Ao revogar um link, URLs de imagens já emitidas podem continuar válidas por até uma hora.
+Com seleção, o cliente escolhe as prévias no link. Confirme a escolha no painel e envie as versões finais, individualmente ou em lote pelo nome do arquivo, ou use os originais. Depois, libere a entrega no mesmo link. Na entrega direta, envie as fotos prontas e libere o link sem etapa de seleção. O cliente pode baixar fotos individuais ou todas em ZIP.
+
+O painel permite editar o nome e apagar a galeria. A publicação no portfólio é independente e exibe as prévias. Ao revogar um link, URLs de imagens já emitidas podem continuar válidas por até uma hora.
 
 O acervo inicial usa fotos do perfil [@limclown](https://www.instagram.com/limclown/). Galerias publicadas pelo painel aparecem junto à seleção inicial. Os critérios visuais, as fontes e as regras do sistema estão em [REGRAS.md](REGRAS.md).

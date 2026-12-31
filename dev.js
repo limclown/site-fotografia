@@ -1,10 +1,12 @@
 // Simulador local. O painel só é servido na interface de loopback.
 import http from 'node:http'
 import {execFile} from 'node:child_process'
-import {readFile,writeFile,mkdir} from 'node:fs/promises'
+import {readFile,writeFile,rename,mkdir,rm} from 'node:fs/promises'
+import {createReadStream} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {handle} from './lib/gallery.js'
 import {collection} from './public/acervo.js'
+import {serveArchive} from './lib/archive.js'
 
 const port = Number(process.env.PICS_PORT || 4173)
 const dir = process.env.PICS_DEMO === 'test' ? '.local/test-'+randomUUID() : '.local'
@@ -14,10 +16,20 @@ const albums = JSON.parse(await readFile(file,'utf8').catch(e=>{
   if(e.code==='ENOENT') return '[]'
   throw e
 }))
+for(const album of albums) {
+  album.mode ||= album.delivered?'delivery':'selection'
+  album.finals ||= []
+}
 const token = randomUUID()
 const temporary = new Map()
+let pendingWrite=Promise.resolve()
 async function save(data) {
-  await writeFile(file,JSON.stringify(albums))
+  const snapshot=JSON.stringify(albums)
+  pendingWrite=pendingWrite.catch(()=>{}).then(async()=>{
+    await writeFile(file+'.tmp',snapshot)
+    await rename(file+'.tmp',file)
+  })
+  await pendingWrite
   return data
 }
 const db = {
@@ -26,9 +38,59 @@ const db = {
   login:()=>({token}),
   requireOwner(value){if (value!==token) throw new Error('Entre novamente no painel.')},
   create(data){albums.unshift(data);return save(data)},
-  update(id,data){return save(Object.assign(albums.find(a=>a.id===id),data))},
-  append(item,photo){item.photos.push(photo);return save(item)},
-  saveSelection(item,selected){item.selected=selected;return save({selected})},
+  update(id,data){
+    const item=albums.find(a=>a.id===id)
+    if(!item || item.deleting_at) throw new Error('Galeria indisponível.')
+    return save(Object.assign(item,data))
+  },
+  beginDelete(id){
+    const item=albums.find(a=>a.id===id)
+    if(!item) throw new Error('Galeria indisponível.')
+    if(!item.deleting_at) Object.assign(item,{deleting_at:new Date().toISOString(),published:false,code:randomUUID()})
+    return save({})
+  },
+  async purgeFiles(id){
+    if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new Error('Galeria inválida.')
+    await rm(dir+'/'+id,{recursive:true,force:true})
+  },
+  finishDelete(id){
+    const index=albums.findIndex(a=>a.id===id && a.deleting_at)
+    if(index<0) throw new Error('Galeria indisponível.')
+    albums.splice(index,1)
+    return save({})
+  },
+  findArchive:code=>{
+    const item=albums.find(a=>a.code===code)
+    if(!item) return
+    const finals=new Map((item.finals||[]).map(p=>[p.source_path,p]))
+    const files=item.mode==='selection' ? item.photos.filter(p=>item.selected.includes(p.path)).map(p=>finals.get(p.path)).filter(Boolean) : item.photos
+    return {...item,gallery_photos:files}
+  },
+  openOriginal:path=>{
+    if(!/^[0-9a-f-]{36}\/[0-9a-f-]{36}\.(jpeg|png|webp)$/i.test(path)) throw new Error('Arquivo inválido.')
+    return createReadStream(dir+'/'+path)
+  },
+  append(item,photo){
+    if(item.confirmed_at || item.delivered || item.deleting_at) throw new Error('Galeria encerrada.')
+    item.photos.push(photo);return save(item)
+  },
+  saveSelection(item,selected){
+    if(item.confirmed_at || item.delivered || item.deleting_at || item.mode!=='selection') throw new Error('Seleção encerrada.')
+    item.selected=selected;return save({selected})
+  },
+  confirmSelection(id,expected){
+    const item=albums.find(a=>a.id===id)
+    if(!item || item.confirmed_at || item.deleting_at || item.mode!=='selection' ||
+      JSON.stringify([...item.selected].sort())!==JSON.stringify([...expected].sort())) throw new Error('Seleção alterada.')
+    item.confirmed_at=new Date().toISOString();return save({})
+  },
+  attachFinal(id,source,path,name){
+    const item=albums.find(a=>a.id===id)
+    if(!item?.confirmed_at || item.delivered || item.deleting_at || !item.selected.includes(source)) throw new Error('Foto indisponível.')
+    item.finals ||= []
+    item.finals=item.finals.filter(p=>p.source_path!==source)
+    item.finals.push({source_path:source,path,name});return save({})
+  },
   upload(path){temporary.set(path,true);return {url:'/file/'+path,method:'PUT'}},
   sign:path=>'/file/'+path
 }
@@ -37,6 +99,7 @@ http.createServer(async(req,res)=>{
   const path = req.url==='/'?'index.html':req.url.slice(1)
   try {
     if(req.headers.host!=='127.0.0.1:'+port) return res.writeHead(403).end()
+    if(path==='api/archive') return await serveArchive(req,res,db)
     if(path==='api/gallery' && req.method==='POST' && req.headers['content-type']==='application/json'){
       let body=''
       for await(const chunk of req) body+=chunk

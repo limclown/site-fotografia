@@ -12,6 +12,51 @@ let current = 0
 let timeout
 let token = sessionStorage.getItem('owner')
 let viewIndex, viewed, clientAlbum, chosen
+const tones=new Map(), toneRequests=new WeakMap()
+
+function resetTone(target) {
+  toneRequests.set(target,Symbol())
+  target.style.removeProperty('--paper')
+}
+function applyTone(image,target=document.body) {
+  const request=Symbol()
+  toneRequests.set(target,request)
+  if(!image) return resetTone(target)
+  const src=image.currentSrc || image.src
+  if(!tones.has(src)) tones.set(src,new Promise(resolve=>{
+    const sample=new Image()
+    if(new URL(src,location.href).origin!==location.origin) sample.crossOrigin='anonymous'
+    sample.onload=()=>{
+      try {
+        const canvas=document.createElement('canvas')
+        canvas.width=canvas.height=40
+        const ctx=canvas.getContext('2d',{willReadFrequently:true})
+        ctx.drawImage(sample,0,0,40,40)
+        const pixels=ctx.getImageData(0,0,40,40).data, bins=new Map()
+        for(let i=0;i<pixels.length;i+=4) {
+          if(pixels[i+3]<128) continue
+          const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]]
+          const key=(r>>4)+','+(g>>4)+','+(b>>4)
+          const bin=bins.get(key)||{r:0,g:0,b:0,weight:0}
+          const weight=1+(Math.max(r,g,b)-Math.min(r,g,b))/255
+          bin.r+=r*weight;bin.g+=g*weight;bin.b+=b*weight;bin.weight+=weight
+          bins.set(key,bin)
+        }
+        const best=[...bins.values()].sort((a,b)=>b.weight-a.weight)[0]
+        if(!best) return resolve(null)
+        const color=[best.r,best.g,best.b].map((v,i)=>Math.round([16,17,22][i]*0.68+v/best.weight*0.32))
+        resolve('rgb('+color.join(',')+')')
+      }catch{resolve(null)}
+    }
+    sample.onerror=()=>resolve(null)
+    sample.src=src
+  }))
+  tones.get(src).then(color=>{
+    if(toneRequests.get(target)!==request) return
+    if(color) target.style.setProperty('--paper',color)
+    else target.style.removeProperty('--paper')
+  })
+}
 
 function escapeHtml(value) {
   const span=document.createElement('span')
@@ -58,6 +103,7 @@ function home(){
       <button class="prev circle" aria-label="Ensaio anterior">${arrow}</button><button class="next circle" aria-label="Próximo ensaio">${arrow}</button></div>
     </div></div>`+footer
   app.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>slide(+btn.dataset.slide))
+  applyTone($('.print img'))
   $('.hero .prev').onclick=()=>slide(current-1)
   $('.hero .next').onclick=()=>slide(current+1)
   const strip=$('.strip')
@@ -78,6 +124,7 @@ function portfolio(){
       button.classList.add('action')
       $('.grid').innerHTML=albums.map((a,i)=>category==='Todos'||category===a.category?
         `<a class="tile" href="#ensaio/${i}"><span class="picture">${visual(a.photos[0],a.title)}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('')
+      applyTone($('.grid .picture img'))
     }
   }
   $('.tools button').click()
@@ -87,14 +134,19 @@ function gallery(a,client=false){
   chosen=new Set(a.selected)
   app.innerHTML=`<section><small>${escapeHtml(a.category)}</small><h1>${escapeHtml(a.title)}</h1>
     <div class="row"><div class="tools"><span id="total"></span>
-    ${client&&!a.delivered?'<button class="action" id="save">Enviar seleção</button>':''}</div>
+    ${client&&!a.delivered&&!a.preparing?'<button class="action" id="save">Enviar seleção</button>':''}
+    ${client?'<button class="pill" id="refresh">Atualizar situação</button>':''}
+    ${client&&a.delivered&&a.photos.length?`<form class="archive-form" method="post" action="/api/archive"><input type="hidden" name="code" value="${escapeHtml(a.code)}"><button class="action" type="submit">Baixar todas as fotos (.zip)</button></form>`:''}</div>
     <a class="text" href="${client?'#cliente':'#portfolio'}">${client?'Trocar galeria':'Voltar ao portfólio'}</a></div>
+    ${a.preparing?'<p>As fotos estão sendo preparadas pelo fotógrafo. Atualize esta página para acompanhar a entrega.</p>':''}
     <div class="grid">${a.photos.map((p,i)=>`<div class="tile"><button class="picture tile" data-open="${i}" aria-label="Ampliar foto ${i+1}">${visual(p,'Foto '+(i+1))}</button>
-    ${client&&!a.delivered?`<button class="heart" data-fav="${i}" aria-label="Selecionar foto ${i+1}"></button>`:''}
-    <div class="row"><p>${escapeHtml(p.alt||("Foto "+pad(i+1)))}</p>${p.post?`<a class="text" href="${instagram}p/${p.post}/" target="_blank" rel="noopener">Instagram ↗</a>`:""}${client&&a.delivered?`<button class="text" data-down="${i}">Baixar original ↓</button>`:''}</div></div>`).join('')}</div></section>`+footer
+    ${client&&!a.delivered&&!a.preparing?`<button class="heart" data-fav="${i}" aria-label="Selecionar foto ${i+1}"></button>`:''}
+    <div class="row"><p>${escapeHtml(p.alt||("Foto "+pad(i+1)))}</p>${p.post?`<a class="text" href="${instagram}p/${p.post}/" target="_blank" rel="noopener">Instagram ↗</a>`:""}${client&&a.delivered?`<button class="text" data-down="${i}">Baixar foto ↓</button>`:''}</div></div>`).join('')}</div></section>`+footer
   app.querySelectorAll('[data-open]').forEach(btn=>btn.onclick=()=>showPhoto(a,+btn.dataset.open))
   app.querySelectorAll('[data-down]').forEach(btn=>btn.onclick=()=>download(+btn.dataset.down))
   app.querySelectorAll('[data-fav]').forEach(btn=>btn.onclick=()=>toggle(+btn.dataset.fav))
+  applyTone($('.grid .picture img'))
+  if($('#refresh')) $('#refresh').onclick=route
   if($('#save')) $('#save').onclick=async()=>{
     const save=$('#save')
     save.disabled=true
@@ -108,6 +160,7 @@ function gallery(a,client=false){
   count()
 }
 function count(){
+  if(clientAlbum?.preparing) {$('#total').textContent='Entrega em preparação';return}
   if(!clientAlbum || clientAlbum.delivered){
     $('#total').textContent=viewCount()
     return
@@ -145,11 +198,12 @@ function showPhoto(a,i) {
   viewIndex=(i+a.photos.length)%a.photos.length
   const pic=a.photos[viewIndex]
   $('#frame').innerHTML=visual(pic,'Foto '+(viewIndex+1))
+  applyTone($('#frame img'),viewer)
   $('#caption').textContent=pad(viewIndex+1)+' / '+pad(a.photos.length)
   if(clientAlbum) {
     const btn=document.createElement('button')
     btn.className='pill'
-    btn.textContent=a.delivered?'Baixar original':chosen.has(pic.path)?'♥ Remover':'♡ Selecionar'
+    btn.textContent=a.delivered?'Baixar foto':chosen.has(pic.path)?'♥ Remover':'♡ Selecionar'
     btn.onclick=()=>a.delivered?download(viewIndex):toggle(viewIndex)
     $('#caption').append(btn)
   }
@@ -193,17 +247,17 @@ async function preview(file) {
     else reject(new Error('Falha ao criar a prévia.'))
   },'image/jpeg',0.82))
 }
-async function upload(album,files,button){
+async function upload(album,files,button,source){
   for(const [i,file] of [...files].entries()){
     button.textContent='Enviando '+(i+1)+' de '+files.length
     if(file.size>52428800) throw new Error('Arquivo acima de 50 MB.')
     const small=await preview(file)
-    const {path,original,thumbnail}=await api('prepare',{id:album.id,type:file.type})
+    const {path,original,thumbnail}=await api(source?'prepareFinal':'prepare',{id:album.id,type:file.type,source})
     for(const [ticket,body] of [[original,file],[thumbnail,small]]){
       const result=await fetch(ticket.url,{method:'PUT',body,headers:{'Content-Type':body.type}})
       if(!result.ok) throw new Error('Falha ao enviar '+file.name)
     }
-    await api('attach',{id:album.id,path,name:file.name})
+    await api(source?'attachFinal':'attach',{id:album.id,path,name:file.name,source})
   }
 }
 async function admin(){
@@ -221,15 +275,119 @@ async function admin(){
   $('#out').onclick=logout
   for(const item of items){
     const el=document.createElement('article')
-    el.innerHTML=`<small>${escapeHtml(item.category)} · ${item.photos.length} fotos</small><h3>${escapeHtml(item.title)}</h3>
+    if(item.deleting_at) {
+      el.innerHTML=`<small>Exclusão pendente</small><h3>${escapeHtml(item.title)}</h3>
+        <p>O link foi desativado. Conclua a remoção dos arquivos.</p>
+        <button class="pill danger remove">Tentar apagar novamente</button>`
+    } else {
+    el.innerHTML=`<small>${escapeHtml(item.category)} · ${item.photos.length} fotos · ${item.mode==='selection'?'Com seleção':'Entrega direta'}</small><h3>${escapeHtml(item.title)}</h3>
       <div class="tools"><button class="action add">Adicionar fotos</button><input type="file" multiple hidden accept="image/jpeg,image/webp,image/png">
-      <button class="pill copy">Copiar link do cliente</button><button class="text rotate">Revogar link</button></div>
+      <button class="pill copy">Copiar link do cliente</button><button class="text rotate">Revogar link</button>
+      <button class="pill edit">Editar nome</button><button class="pill danger remove">Apagar galeria</button></div>
+      <form class="rename-form" hidden><label>Nome da galeria<input name="title" required maxlength="60"></label>
+      <div class="tools"><button class="action" type="submit">Salvar nome</button><button class="pill cancel" type="button">Cancelar</button></div></form>
       <div class="tools"><label><input type="checkbox" class="published" ${item.published?'checked':''}> Publicar no portfólio</label>
-      <label><input type="checkbox" class="delivered" ${item.delivered?'checked':''}> Encerrar seleção e liberar todos os originais</label></div>
-      <p>Seleção do cliente (${item.selected.length})</p><p class="muted"></p><div class="grid"></div>`
+      <label><input type="checkbox" class="delivered" ${item.delivered?'checked':''}> Liberar entrega ao cliente</label></div>
+      <div class="selection-status"></div><div class="finals"></div><div class="grid"></div>`
+    }
     $('#albums').append(el)
     const find=s=>el.querySelector(s)
-    find('.muted').textContent=item.photos.filter(p=>item.selected.includes(p.path)).map(p=>p.name).join(', ')
+    find('.remove').onclick=async()=>{
+      if(!confirm('Apagar permanentemente a galeria “'+item.title+'”, seus originais e prévias? O link do cliente deixará de funcionar.')) return
+      find('.remove').disabled=true
+      try{await api('delete',{id:item.id});await admin();notify('Galeria apagada.')}
+      catch(error){await admin();notify(error.message)}
+    }
+    if(item.deleting_at) continue
+    const rename=find('.rename-form'),title=rename.querySelector('[name=title]')
+    title.value=item.title
+    find('.edit').onclick=()=>{rename.hidden=false;title.focus()}
+    find('.cancel').onclick=()=>{rename.hidden=true;title.value=item.title}
+    rename.onsubmit=async e=>{
+      e.preventDefault()
+      const submit=rename.querySelector('[type=submit]')
+      submit.disabled=true
+      try{await api('rename',{id:item.id,title:title.value});await admin();notify('Nome atualizado.')}
+      catch(error){notify(error.message);submit.disabled=false}
+    }
+    find('.add').disabled=Boolean(item.confirmed_at || item.delivered)
+    const ready=item.mode==='delivery' ? item.photos.length>0 : Boolean(item.confirmed_at && item.selected.length &&
+      item.selected.every(path=>(item.finals||[]).some(final=>final.source_path===path)))
+    find('.delivered').disabled=!item.delivered && !ready
+    find('.published').disabled=item.mode==='selection' && !item.delivered
+    const status=find('.selection-status')
+    if(item.mode==='selection') {
+      const text=document.createElement('p')
+      text.textContent=item.confirmed_at ? 'Seleção confirmada · '+item.selected.length+' fotos' :
+        'Seleção do cliente ('+item.selected.length+')'
+      status.append(text)
+      if(!item.confirmed_at && item.selected.length) {
+        const confirmButton=document.createElement('button')
+        confirmButton.className='action'
+        confirmButton.textContent='Confirmar selecionadas'
+        confirmButton.onclick=async()=>{
+          if(!confirm('Confirmar estas fotos? O cliente não poderá alterar a seleção.')) return
+          confirmButton.disabled=true
+          try{await api('confirmSelection',{id:item.id,selected:item.selected});await admin();notify('Seleção confirmada.')}
+          catch(error){notify(error.message);confirmButton.disabled=false}
+        }
+        status.append(confirmButton)
+      }
+      if(item.confirmed_at && !item.delivered) {
+        const help=document.createElement('p')
+        help.textContent='Envie a versão final de cada foto selecionada ou use o original.'
+        status.append(help)
+        const finals=find('.finals')
+        const batch=document.createElement('button'),batchFile=document.createElement('input')
+        batch.className='pill';batch.textContent='Enviar finais em lote'
+        batchFile.type='file';batchFile.multiple=true;batchFile.hidden=true;batchFile.accept='image/jpeg,image/webp,image/png'
+        batch.onclick=()=>batchFile.click()
+        batchFile.onchange=async()=>{
+          const stem=name=>name.normalize('NFC').toLowerCase().replace(/[.][^.]+$/,'')
+          const selected=item.photos.filter(p=>item.selected.includes(p.path))
+          const matches=[...batchFile.files].map(file=>({file,photos:selected.filter(p=>stem(p.name)===stem(file.name))}))
+          if(matches.some(m=>m.photos.length!==1) || new Set(matches.map(m=>m.photos[0]?.path)).size!==matches.length) {
+            notify('Os nomes devem corresponder às fotos selecionadas. Use Enviar final para nomes diferentes.')
+            batchFile.value='';return
+          }
+          batch.disabled=true
+          try {
+            for(const [i,{file,photos}] of matches.entries()) {
+              await upload(item,[file],batch,photos[0].path)
+              batch.textContent='Enviando final '+(i+1)+' de '+matches.length
+            }
+            await admin();notify('Fotos finais enviadas.')
+          } catch(error){await admin();notify(error.message)}
+        }
+        status.append(batch,batchFile)
+        for(const photo of item.photos.filter(p=>item.selected.includes(p.path))) {
+          const final=(item.finals||[]).find(p=>p.source_path===photo.path)
+          const row=document.createElement('div')
+          row.className='final-row'
+          const label=document.createElement('span')
+          label.textContent=photo.name+(final?' · Final pronta':' · Aguardando final')
+          const uploadButton=document.createElement('button')
+          uploadButton.className='pill'
+          uploadButton.textContent=final?'Substituir final':'Enviar final'
+          const file=document.createElement('input')
+          file.type='file';file.hidden=true;file.accept='image/jpeg,image/webp,image/png'
+          uploadButton.onclick=()=>file.click()
+          file.onchange=async()=>{
+            if(!file.files.length) return
+            uploadButton.disabled=true
+            try{await upload(item,file.files,uploadButton,photo.path);await admin();notify('Foto final enviada.')}
+            catch(error){notify(error.message);uploadButton.disabled=false}
+          }
+          const original=document.createElement('button')
+          original.className='text';original.textContent='Usar original'
+          original.onclick=async()=>{
+            try{await api('useOriginal',{id:item.id,source:photo.path});await admin();notify('Original definido como final.')}
+            catch(error){notify(error.message)}
+          }
+          row.append(label,uploadButton,file,original);finals.append(row)
+        }
+      }
+    }
     const file=find('input[type=file]')
     find('.add').onclick=()=>file.click()
     file.onchange=async()=>{
@@ -258,8 +416,8 @@ async function admin(){
       }
       try {
         await api('settings',{id:item.id,published,delivered})
-        Object.assign(item,{published,delivered})
         albums=await api('catalog')
+        await admin()
         notify('Configuração salva.')
       }catch(error){box.checked=!box.checked;notify(error.message)}
     })
@@ -280,6 +438,8 @@ function logout(){
 }
 async function route(){
   if(viewer.open) viewer.close()
+  resetTone(document.body)
+  resetTone(viewer)
   clientAlbum=null
   const [page,arg]=location.hash.slice(1).split('/')
   document.body.className=!page||page==='inicio'?'home':''
@@ -295,7 +455,7 @@ async function route(){
     }
     if(page==='painel') return await admin()
     if(page==='novo') return form('Nova galeria','Sua galeria começa privada.',
-      '<label>Título<input name="title" required maxlength="60"></label><label>Categoria<input name="category" required maxlength="30" placeholder="Ex. Retratos"></label>',
+      '<label>Nome da galeria<input name="title" required maxlength="60"></label><label>Categoria<input name="category" required maxlength="30" placeholder="Ex. Retratos"></label><label>Modo da galeria<select name="mode"><option value="selection">Com seleção do cliente</option><option value="delivery">Entrega direta de fotos prontas</option></select></label>',
       'Criar',async data=>{await api('create',data);location.hash='painel'})
     if(page==='galeria'){
       app.innerHTML='<section>Abrindo galeria…</section>'

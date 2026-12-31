@@ -4,16 +4,22 @@ import {handle} from '../lib/gallery.js'
 
 const album = {
   id:'id', title:'Galeria', category:'Retratos', code:'cliente', published:false,
-  delivered:false, photos:[{name:'original.jpg',path:'foto'}], selected:[]
+  mode:'delivery',delivered:false, photos:[{name:'original.jpg',path:'foto'}], selected:[],finals:[]
 }
-function fixture() {
+function fixture(mode='delivery') {
   const item=structuredClone(album)
+  item.mode=mode
   return {
     all:()=>[item],
     curated:()=>[],
     requireOwner(token){if (token!=='owner') throw new Error('Acesso negado')},
     update(id,changes){return Object.assign(item,changes)},
     saveSelection(gallery,selected){gallery.selected=selected;return {selected}},
+    confirmSelection(id,selected){assert.deepEqual(selected,item.selected);item.confirmed_at='agora'},
+    attachFinal(id,source,path,name){
+      item.finals=item.finals.filter(p=>p.source_path!==source)
+      item.finals.push({source_path:source,path,name})
+    },
     sign:path=>path
   }
 }
@@ -41,17 +47,52 @@ test('O acervo público acompanha as galerias publicadas sem expor dados privado
   assert.equal(result[1].selected,undefined)
 })
 test('A seleção só aceita fotos da galeria e o fotógrafo controla a entrega',async()=>{
-  const db=fixture()
+  const db=fixture('selection')
   const client={code:'cliente',action:'select',photos:['foto','foto']}
   const download={code:'cliente',action:'download',path:'foto'}
   await assert.rejects(handle(db,download))
   await assert.rejects(handle(db,{...client,photos:['outra']}))
   await handle(db,client)
   assert.deepEqual((await handle(db,{code:'cliente',action:'open'})).selected,['foto'])
+  await assert.rejects(handle(db,{action:'settings',id:'id',delivered:true,published:false},'owner'))
+  await handle(db,{action:'confirmSelection',id:'id',selected:['foto']},'owner')
+  assert.equal((await handle(db,{code:'cliente',action:'open'})).preparing,true)
+  await assert.rejects(handle(db,client))
+  await handle(db,{action:'useOriginal',id:'id',source:'foto'},'owner')
   await handle(db,{action:'settings',id:'id',delivered:true,published:false},'owner')
+  const delivery=await handle(db,{code:'cliente',action:'open'})
+  assert.equal(delivery.delivered,true)
+  assert.deepEqual(delivery.photos,[{path:'foto'}])
   assert.equal(await handle(db,download),'foto')
   await assert.rejects(handle(db,client))
   await handle(db,{action:'rotate',id:'id'},'owner')
   await assert.rejects(handle(db,download))
   await assert.rejects(handle(db,{code:'cliente',action:'open'}))
+})
+
+test('Entrega direta não expõe fotos antes da liberação e não aceita seleção',async()=>{
+  const db=fixture('delivery')
+  assert.equal((await handle(db,{action:'open',code:'cliente'})).preparing,true)
+  await assert.rejects(handle(db,{action:'select',code:'cliente',photos:['foto']}))
+  await handle(db,{action:'settings',id:'id',published:false,delivered:true},'owner')
+  assert.deepEqual((await handle(db,{action:'open',code:'cliente'})).photos,[{path:'foto'}])
+})
+
+test('Somente o fotógrafo pode renomear e apagar uma galeria',async()=>{
+  const db=fixture()
+  await assert.rejects(handle(db,{action:'rename',id:'id',title:'Novo'}))
+  await assert.rejects(handle(db,{action:'rename',id:'id',title:'  '},'owner'))
+  assert.deepEqual(await handle(db,{action:'rename',id:'id',title:' Novo '},'owner'),{title:'Novo'})
+  const item=db.all()[0]
+  let attempts=0,finished=false
+  db.beginDelete=()=>{item.deleting_at='agora';item.published=false;item.code='revogado'}
+  db.purgeFiles=()=>{if(!attempts++) throw new Error('Falha no armazenamento')}
+  db.finishDelete=()=>{finished=true}
+  await assert.rejects(handle(db,{action:'delete',id:'id'}))
+  assert.equal(item.deleting_at,undefined)
+  await assert.rejects(handle(db,{action:'delete',id:'id'},'owner'),/não terminou/)
+  await assert.rejects(handle(db,{action:'open',code:'cliente'}))
+  await assert.rejects(handle(db,{action:'rename',id:'id',title:'Outro'},'owner'))
+  assert.deepEqual(await handle(db,{action:'delete',id:'id'},'owner'),{deleted:true})
+  assert.equal(finished,true)
 })
