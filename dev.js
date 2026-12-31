@@ -159,14 +159,13 @@ http.createServer(async(req,res)=>{
       const photos=[...(Array.isArray(payload)?payload:[payload]).flatMap(album=>[...(album?.photos||[]),...(album?.finals||[])]),
         ...(payload?.pages||[]).flatMap(page=>page.photos||[])]
       for(const photo of photos) if(photo.path) {
-          photo.src=db.sign(photo.path+'.preview.jpg')
-          const available=await db.displayAvailable(photo.path)
-          if(available.length || photo.original) {
-            photo.variants={medium:photo.src}
-            for(const key of available) photo.variants[key]=db.sign(photo.path+displaySuffix[key])
-            if(photo.original) photo.variants.full=db.sign(photo.path)
-          }
-          delete photo.original
+        photo.src=db.sign(photo.path+'.preview.jpg')
+        const available=await db.displayAvailable(photo.path)
+        if(available.includes('small') || available.includes('medium')) {
+          photo.variants={medium:photo.src}
+          for(const key of available.filter(key=>key!=='full')) photo.variants[key]=db.sign(photo.path+displaySuffix[key])
+        }
+        delete photo.original
       }
       res.setHeader('Content-Type','application/json')
       return res.end(JSON.stringify(payload))

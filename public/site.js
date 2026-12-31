@@ -37,6 +37,11 @@ document.addEventListener('click',event=>{
   mountImages(document,true)
 })
 connection?.addEventListener?.('change',()=>mountImages(document,true))
+let resizeTimer
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeTimer)
+  resizeTimer=setTimeout(()=>mountImages(document,true),250)
+})
 
 function resetTone(target) {
   toneRequests.set(target,Symbol())
@@ -46,44 +51,40 @@ function applyTone(image,target=document.body) {
   const request=Symbol()
   toneRequests.set(target,request)
   if(!image) return resetTone(target)
-  if(!image.getAttribute('src')) {
+  if(!image.complete || !image.naturalWidth) {
     image.addEventListener('load',()=>{if(toneRequests.get(target)===request) applyTone(image,target)},{once:true})
     return
   }
   const src=image.currentSrc || image.src
-  if(!tones.has(src)) tones.set(src,new Promise(resolve=>{
-    const sample=new Image()
-    if(new URL(src,location.href).origin!==location.origin) sample.crossOrigin='anonymous'
-    sample.onload=()=>{
-      try {
-        const canvas=document.createElement('canvas')
-        canvas.width=canvas.height=40
-        const ctx=canvas.getContext('2d',{willReadFrequently:true})
-        ctx.drawImage(sample,0,0,40,40)
-        const pixels=ctx.getImageData(0,0,40,40).data, bins=new Map()
-        for(let i=0;i<pixels.length;i+=4) {
-          if(pixels[i+3]<128) continue
-          const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]]
-          const key=(r>>4)+','+(g>>4)+','+(b>>4)
-          const bin=bins.get(key)||{r:0,g:0,b:0,weight:0}
-          const weight=1+(Math.max(r,g,b)-Math.min(r,g,b))/255
-          bin.r+=r*weight;bin.g+=g*weight;bin.b+=b*weight;bin.weight+=weight
-          bins.set(key,bin)
-        }
-        const best=[...bins.values()].sort((a,b)=>b.weight-a.weight)[0]
-        if(!best) return resolve(null)
+  if(!tones.has(src)) {
+    let tone=null
+    try {
+      const canvas=document.createElement('canvas')
+      canvas.width=canvas.height=40
+      const ctx=canvas.getContext('2d',{willReadFrequently:true})
+      ctx.drawImage(image,0,0,40,40)
+      const pixels=ctx.getImageData(0,0,40,40).data, bins=new Map()
+      for(let i=0;i<pixels.length;i+=4) {
+        if(pixels[i+3]<128) continue
+        const [r,g,b]=[pixels[i],pixels[i+1],pixels[i+2]]
+        const key=(r>>4)+','+(g>>4)+','+(b>>4)
+        const bin=bins.get(key)||{r:0,g:0,b:0,weight:0}
+        const weight=1+(Math.max(r,g,b)-Math.min(r,g,b))/255
+        bin.r+=r*weight;bin.g+=g*weight;bin.b+=b*weight;bin.weight+=weight
+        bins.set(key,bin)
+      }
+      const best=[...bins.values()].sort((a,b)=>b.weight-a.weight)[0]
+      if(best) {
         const color=[best.r,best.g,best.b].map((v,i)=>Math.round([16,17,22][i]*0.68+v/best.weight*0.32))
-        resolve('rgb('+color.join(',')+')')
-      }catch{resolve(null)}
-    }
-    sample.onerror=()=>resolve(null)
-    sample.src=src
-  }))
-  tones.get(src).then(color=>{
-    if(toneRequests.get(target)!==request) return
-    if(color) target.style.setProperty('--paper',color)
-    else target.style.removeProperty('--paper')
-  })
+        tone='rgb('+color.join(',')+')'
+      }
+    }catch{ /* A imagem pode não permitir leitura de pixels. */ }
+    tones.set(src,tone)
+  }
+  if(toneRequests.get(target)!==request) return
+  const tone=tones.get(src)
+  if(tone) target.style.setProperty('--paper',tone)
+  else target.style.removeProperty('--paper')
 }
 
 function escapeHtml(value) {
@@ -237,16 +238,6 @@ function showPhoto(a,i) {
     const link=document.createElement('a')
     link.className='text';link.href=instagram+'p/'+encodeURIComponent(pic.post)+'/';link.target='_blank';link.rel='noopener'
     link.textContent='Instagram ↗';$('#caption').append(link)
-  }
-  if(pic.variants?.full || staticPhotoVariants(pic.src)?.full) {
-    const quality=document.createElement('button')
-    quality.className='pill';quality.textContent='Carregar qualidade máxima'
-    quality.onclick=()=>{
-      const img=$('#frame img')
-      if(img) mountPhotoImage(img,{...imageSettings(),quality:'full',force:true})
-      quality.disabled=true
-    }
-    $('#caption').append(quality)
   }
   if(clientAlbum) {
     const btn=document.createElement('button')

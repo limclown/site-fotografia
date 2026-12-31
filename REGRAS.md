@@ -19,9 +19,9 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
-- A exibição usa versões WebP de até 640 e 1.280 pixels conforme o espaço e a conexão. Na capa e no visualizador, a conexão rápida prioriza a versão de maior qualidade disponível. O visitante pode ativar Economia de dados ou carregar a qualidade máxima no visualizador.
-- Quando o navegador informa a conexão, a interface considera a velocidade e a economia de dados. Sem essa informação, observa o tempo de carregamento da imagem antes de tentar a versão maior. As fotos fora da área visível carregam sob demanda.
-- O arquivo enviado é preservado para download. Na entrega, a qualidade máxima usa o original. Para prévias, o site gera uma versão WebP de alta qualidade nas dimensões da foto quando o navegador consegue processá-la. O painel oferece otimização das fotos antigas.
+- A exibição escolhe versões WebP de até 640 ou 1.280 pixels conforme a tela e a conexão. O visualizador usa prévias e não solicita o original automaticamente. O visitante pode ativar Economia de dados no rodapé.
+- Quando o navegador informa a conexão, a interface considera a velocidade e a economia de dados. Sem essa informação, escolhe a prévia pelo tamanho da tela. As fotos fora da área visível carregam sob demanda. A interface evita baixar uma segunda versão de uma foto já exibida.
+- O arquivo enviado é preservado para download. Para prévias, o site gera versões WebP quando o navegador consegue processá-las. O painel oferece otimização das fotos antigas.
 - As fotos aparecem sem nomes ou legendas abaixo das miniaturas. As descrições acessíveis ficam nos atributos das imagens. Os downloads individuais e o ZIP usam nomes numerados. Os nomes originais ficam disponíveis apenas para o processamento interno do fotógrafo.
 - As fotos iniciais são arquivos locais em `public/fotos`. As galerias apresentam descrições e links para os posts de origem disponíveis.
 
