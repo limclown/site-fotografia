@@ -4,12 +4,25 @@ const viewer = $('#viewer')
 const email = 'pics@limclown.com.br'
 const local = location.hostname === '127.0.0.1'
 const arrow = '<svg width="23" height="18" viewBox="0 0 24 18" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1 9h21m-8-8 8 8-8 8"/></svg>'
-const examples = [
-  {category:'Ensaio feminino', title:'Entre Marés', photos:[{cover:true},{sheet:2},{sheet:3}]},
-  {category:'Paisagem', title:'Serra do Mar', photos:[{sheet:0}]},
-  {category:'Casamento', title:'Clara e Tom', photos:[{sheet:1}]}
+const instagram='https://www.instagram.com/limclown/'
+const photo=(file,alt,post)=>({src:'fotos/'+file,alt,post})
+const collection=[
+  {category:'Música',title:'Som ao vivo',photos:[
+    photo('guitarra.jpg','Guitarrista entre luzes azuis e vermelhas','DLaqTAkOsSr'),
+    photo('palco.jpg','Cantor de óculos ao microfone sob luz azul','DXh6E-hjhpt'),
+    photo('box.webp','Instrumentista sob luz verde no palco','DOKOc9hjlCC')
+  ]},
+  {category:'Dança',title:'Em movimento',photos:[
+    photo('danca.jpg','Dançarina abre a saia estampada no palco','DQpRqtDjtmw')
+  ]},
+  {category:'Urbana',title:'Blumenau',photos:[
+    photo('blumenau.jpg','Escada metálica diante de uma parede azul em Blumenau','DXhv5kADzre')
+  ]},
+  {category:'Natureza',title:'Jardim noturno',photos:[
+    photo('flores.webp','Flores amarelas iluminadas à noite','DLkatP-OmEw')
+  ]}
 ]
-let albums = examples
+let albums = collection
 let current = 0
 let timeout
 let token = sessionStorage.getItem('owner')
@@ -36,18 +49,15 @@ async function api(action,data={}) {
   return response
 }
 function visual(photo,alt='') {
-  if(photo.sheet!=null) {
-    const x=photo.sheet%2, y=Math.floor(photo.sheet/2)
-    return `<span class="visual sheet"><img alt="${escapeHtml(alt)}" src="series.jpg" style="--x:${-x*50}%;--y:${-y*50}%"></span>`
-  }
-  return `<img class="visual" alt="${escapeHtml(alt)}" src="${escapeHtml(photo.src||'capa.jpg')}">`
+  if(!photo.src) return '<span class="unavailable">Prévia indisponível</span>'
+  return `<img class="visual" alt="${escapeHtml(photo.alt||alt)}" src="${escapeHtml(photo.src)}">`
 }
 function heading(title){
   const words=escapeHtml(title).split(' ')
   const last=words.pop()
   return words.join(' ')+' <em>'+last+'</em>'
 }
-const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="mailto:${email}">${email}</a><a href="#painel">Painel do fotógrafo</a></footer>`
+const footer=`<footer><a class="brand" href="#inicio">limclown<span>.</span></a><a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a><a href="mailto:${email}">${email}</a><a href="#painel">Painel do fotógrafo</a></footer>`
 const pad = n=>String(n).padStart(2,'0')
 function home(){
   current=(current+albums.length)%albums.length
@@ -56,7 +66,7 @@ function home(){
     <a class="print" href="#ensaio/${current}" aria-label="Abrir ensaio">${visual(item.photos[0],item.title)}</a>
     <div class="story"><div class="label">${escapeHtml(item.category)}</div>
     <h1>${heading(item.title)}</h1>
-    <a class="action" href="#ensaio/${current}">Ver ensaio ${arrow}</a></div>
+    <a class="action" href="#ensaio/${current}">Ver fotos ${arrow}</a></div>
     <div class="bar">
       <div class="strip">${albums.map((a,i)=>`<button class="thumb ${i===current?'active':''}" data-slide="${i}" aria-label="${escapeHtml(a.title)}">${visual(a.photos[0])}</button>`).join('')}</div>
       <div class="controls"><span>${pad(current+1)}</span><div class="track"><div style="width:${(current+1)*100/albums.length}%"></div></div><span>${pad(albums.length)}</span>
@@ -65,6 +75,9 @@ function home(){
   app.querySelectorAll('[data-slide]').forEach(btn=>btn.onclick=()=>slide(+btn.dataset.slide))
   $('.hero .prev').onclick=()=>slide(current-1)
   $('.hero .next').onclick=()=>slide(current+1)
+  const strip=$('.strip')
+  const active=$('.thumb.active')
+  strip.scrollLeft=active.offsetLeft-strip.offsetLeft
   if(albums.length===1) $('.bar').hidden=true
 }
 function slide(i){current=i;home()}
@@ -93,7 +106,7 @@ function gallery(a,client=false){
     <a class="text" href="${client?'#cliente':'#portfolio'}">${client?'Trocar galeria':'Voltar ao portfólio'}</a></div>
     <div class="grid">${a.photos.map((p,i)=>`<div class="tile"><button class="picture tile" data-open="${i}" aria-label="Ampliar foto ${i+1}">${visual(p,'Foto '+(i+1))}</button>
     ${client&&!a.delivered?`<button class="heart" data-fav="${i}" aria-label="Selecionar foto ${i+1}"></button>`:''}
-    <div class="row"><p>Foto ${pad(i+1)}</p>${client&&a.delivered?`<button class="text" data-down="${i}">Baixar original ↓</button>`:''}</div></div>`).join('')}</div></section>`+footer
+    <div class="row"><p>${escapeHtml(p.alt||("Foto "+pad(i+1)))}</p>${p.post?`<a class="text" href="${instagram}p/${p.post}/" target="_blank" rel="noopener">Instagram ↗</a>`:""}${client&&a.delivered?`<button class="text" data-down="${i}">Baixar original ↓</button>`:''}</div></div>`).join('')}</div></section>`+footer
   app.querySelectorAll('[data-open]').forEach(btn=>btn.onclick=()=>showPhoto(a,+btn.dataset.open))
   app.querySelectorAll('[data-down]').forEach(btn=>btn.onclick=()=>download(+btn.dataset.down))
   app.querySelectorAll('[data-fav]').forEach(btn=>btn.onclick=()=>toggle(+btn.dataset.fav))
@@ -262,7 +275,7 @@ async function admin(){
         await api('settings',{id:item.id,published,delivered})
         Object.assign(item,{published,delivered})
         albums=await api('portfolio')
-        if(!albums.length) albums=examples
+        albums=[...collection,...albums]
         notify('Configuração salva.')
       }catch(error){box.checked=!box.checked;notify(error.message)}
     })
@@ -293,7 +306,7 @@ async function route(){
     if(page==='portfolio') return portfolio()
     if(page==='ensaio'&&albums[Number(arg)]) return gallery(albums[Number(arg)])
     if(page==='contato'){
-      app.innerHTML=`<section><small>Contato</small><h1>Vamos conversar?</h1><a class="pill" href="mailto:${email}">${email} ↗</a></section>`+footer
+      app.innerHTML=`<section><small>Contato</small><h1>Vamos conversar?</h1><a class="pill" href="mailto:${email}">${email} ↗</a> <a class="pill" href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></section>`+footer
       return
     }
     if(page==='painel') return await admin()
@@ -320,7 +333,7 @@ async function route(){
 window.addEventListener('unhandledrejection',e=>notify(e.reason.message))
 try{
   const published=await api('portfolio')
-  if(published.length) albums=published
-}catch{ /* A capa de demonstração funciona durante a configuração. */ }
+  albums=[...collection,...published]
+}catch{ /* O acervo autoral permanece disponível se a API estiver fora do ar. */ }
 window.onhashchange=route
 route()

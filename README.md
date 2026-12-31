@@ -18,4 +18,4 @@ Em **Painel do fotógrafo**, crie uma galeria e adicione arquivos JPEG, PNG ou W
 
 O painel mostra os nomes dos arquivos escolhidos. Encerrar a seleção libera o download de todos os originais da galeria para quem tiver o link. A publicação no portfólio é independente e exibe as prévias. Ao revogar um link, URLs de imagens já emitidas podem continuar válidas por até uma hora.
 
-Os ensaios ilustrativos gerados por IA aparecem quando o portfólio está vazio. A primeira galeria pública com fotos substitui essas imagens.
+O acervo inicial usa fotos do perfil [@limclown](https://www.instagram.com/limclown/). Galerias publicadas pelo painel aparecem junto à seleção inicial. Os critérios visuais, as fontes e as regras do sistema estão em [REGRAS.md](REGRAS.md).

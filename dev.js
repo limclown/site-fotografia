@@ -56,7 +56,7 @@ http.createServer(async(req,res)=>{
       res.setHeader('Content-Type',mime[path.split('.').pop()])
       return res.end(await readFile(dir+'/'+name))
     }
-    if(!/^[a-z]+\.(html|css|js|jpg)$/.test(path)) return res.writeHead(404).end()
+    if(!/^(?:[a-z]+\.(html|css|js)|fotos\/[a-z]+\.(jpg|webp))$/.test(path)) return res.writeHead(404).end()
     res.setHeader('Content-Type',mime[path.split('.').pop()])
     res.end(await readFile('public/'+path))
   }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}))}
