@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{--paper:#101116;--ink:#f6f4ef;--edge:5.3vw;--line:#393b43;scroll-behavior:smooth}
+:root{--paper:#101116;--ink:#f6f4ef;--edge:5.3vw;--line:#393b43;--photo-radius:16px;scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 Arial,sans-serif}
 a,button{color:inherit;text-decoration:none;cursor:pointer}
 button,input,select{font:inherit;color:inherit}
@@ -23,8 +23,8 @@ nav a:hover:after,.home nav a:first-child:after{content:"";position:absolute;bot
 .hero{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:1fr auto;gap:36px 4vw;margin:0 var(--edge);padding:5vh 0;min-height:calc(100svh - 104px)}
 .visual{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 35%}
 .print{grid-column:2;grid-row:1;position:relative;display:block;min-height:420px;overflow:hidden}
-.print:has(img[src="fotos/guitarra.jpg"]){background:#1b1c22}
-.print img[src="fotos/guitarra.jpg"]{object-fit:contain}
+.print,.picture{border-radius:var(--photo-radius)}
+.print img[src="fotos/guitarra.jpg"]{object-fit:cover;object-position:50% 85%}
 [hidden]{display:none!important}
 .strip{max-width:35vw;overflow-x:auto;scrollbar-width:none;padding:5px;margin:-5px}
 .thumb{flex-shrink:0}
@@ -40,7 +40,7 @@ h1,h2,h3{font:normal clamp(46px,5vw,86px)/1.05 Georgia,serif;letter-spacing:-.05
 svg{vertical-align:middle}
 .bar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
 .strip{gap:12px}
-.thumb{width:clamp(75px,7vw,120px);aspect-ratio:1.55;position:relative;opacity:.68;border-radius:5px;overflow:hidden}
+.thumb{width:clamp(75px,7vw,120px);aspect-ratio:1.55;position:relative;opacity:.68;border-radius:7px;overflow:hidden}
 .thumb:hover,.thumb.active{opacity:1}
 .thumb.active{outline:1px solid var(--ink);outline-offset:4px}
 .controls{gap:14px;font-variant-numeric:tabular-nums}
@@ -66,8 +66,8 @@ input,select{color:#161721;background:white;padding:14px;border:1px solid var(--
 input[type=checkbox]{display:inline;width:auto;accent-color:#f6f4ef}
 #notice{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#272621;color:white;padding:15px 24px;border-radius:8px;z-index:5}
 dialog{padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#10100f;color:white}
-#frame{position:absolute;inset:60px 0 80px;display:grid;place-items:center}
-#frame .visual{object-fit:contain}
+#frame{position:absolute;inset:60px 16px 80px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);place-items:center}
+#frame .visual{position:static;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;border-radius:var(--photo-radius)}
 dialog button{position:absolute;background:#14141488}
 dialog .prev{left:2%;top:46%}
 dialog .next{right:2%;top:46%}
@@ -78,7 +78,15 @@ dialog .next{right:2%;top:46%}
 .chosen{background:#fff;color:#a03632}
 .muted{color:#b6b6be}
 article{border-top:1px solid var(--line);padding:20px 0}
+@media(min-width:761px) and (max-width:1100px) and (orientation:portrait){
+ .hero{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:32px;min-height:0}
+ .story{grid-column:1;grid-row:1}
+ .print{grid-column:1;grid-row:2;min-height:0;aspect-ratio:1.16}
+ .hero h1 em{display:inline}
+ .strip{max-width:55vw}
+}
 @media(max-width:760px){
+ :root{--photo-radius:12px}
  .hero{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:30px;padding:35px 0;min-height:0}
  .print{grid-row:2;grid-column:1;min-height:0;aspect-ratio:1.16}.print img{object-position:50% 36%}
  :root{--edge:6vw}

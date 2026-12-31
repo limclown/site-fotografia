@@ -13,6 +13,8 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 - A referência visual é o perfil [@limclown](https://www.instagram.com/limclown/). A seleção inicial reúne música ao vivo, dança, cenas urbanas de Blumenau e natureza.
 - O fundo é liso e escuro. As fotos aparecem em quadros próprios, com miniaturas e imagens ampliadas.
+- A capa, as miniaturas, o portfólio, as galerias e a visualização ampliada usam cantos arredondados.
+- Na capa, a foto do guitarrista preenche o quadro com recorte proporcional, priorizando as mãos e a guitarra. Na visualização ampliada, a foto aparece inteira.
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
