@@ -210,7 +210,7 @@ function gallery(a,client=false){
     ${client&&a.delivered&&a.photos.length?`<form class="archive-form" method="post" action="/api/archive"><input type="hidden" name="code" value="${escapeHtml(a.code)}"><button class="action" type="submit">Baixar todas as fotos (.zip)</button></form>`:''}</div>
     <a class="text" href="${client?'#cliente':'#portfolio'}">${client?'Trocar galeria':'Voltar ao portfólio'}</a></div>
     ${a.preparing?'<p>As fotos estão sendo preparadas pelo fotógrafo. Atualize esta página para acompanhar a entrega.</p>':''}
-    <div class="grid">${a.photos.map((p,i)=>`<div class="tile"><button class="picture tile" data-open="${i}" aria-label="Ampliar foto ${i+1}">${visual(p,'Foto '+(i+1))}</button>
+    <div class="grid gallery-photos">${a.photos.map((p,i)=>`<div class="tile"><button class="picture tile" data-open="${i}" aria-label="Ampliar foto ${i+1}">${visual(p,'Foto '+(i+1))}</button>
     ${client&&!a.delivered&&!a.preparing?`<button class="heart" data-fav="${i}" aria-label="Selecionar foto ${i+1}"></button>`:''}</div>`).join('')}</div></section>`+footer
   app.querySelectorAll('[data-open]').forEach(btn=>btn.onclick=()=>showPhoto(a,+btn.dataset.open))
   app.querySelectorAll('[data-fav]').forEach(btn=>btn.onclick=()=>toggle(+btn.dataset.fav))
