@@ -3,6 +3,7 @@ import {processPhoto} from './photo-processing.js'
 import {agendaUI} from './agenda.js'
 
 const $ = selector => document.querySelector(selector)
+document.addEventListener('contextmenu',event=>event.preventDefault(),{capture:true})
 const app = $('#app')
 const viewer = $('#viewer')
 const email = 'pics@limclown.com.br'
@@ -616,6 +617,7 @@ async function portfolioEditor() {
     <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="action" id="new-page">Nova página +</button></div></div>
     <div class="row order-bar"><p>Arraste as capas ou use as setas para ordenar as páginas.</p>
       <button class="action" id="save-order" disabled>Salvar ordem</button></div>
+    <div id="page-order-status" role="status"></div>
     <div id="portfolio-pages" class="grid"></div>
     <div id="portfolio-trash"></div></section>`+footer
   $('#new-page').onclick=()=>editPortfolioPage(null,pages,pool)
@@ -637,38 +639,14 @@ async function portfolioEditor() {
     card.querySelector('.delete-page').onclick=()=>deletePortfolioPage(page)
     list.append(card)
   }
-  const cards=Array.from(list.children)
-  function renumber() {
-    cards.forEach((card,index)=>{
-      card.querySelector('strong').textContent=pad(index+1)
-      card.querySelector('.up').disabled=index===0
-      card.querySelector('.down').disabled=index===cards.length-1
-    })
-  }
-  function movePage(card,to) {
-    const from=cards.indexOf(card)
-    if(from===to || to<0 || to>=cards.length || list.inert) return
-    list.insertBefore(card,from<to?cards[to].nextSibling:cards[to])
-    cards.splice(from,1)
-    cards.splice(to,0,card)
-    active.splice(to,0,active.splice(from,1)[0])
-    renumber()
-    save.disabled=false
-    save.textContent='Salvar ordem'
-  }
-  renumber()
-  for(const card of cards) {
-    for(const [selector,step] of [['.up',-1],['.down',1]]) {
-      card.querySelector(selector).onclick=()=>{
-        movePage(card,cards.indexOf(card)+step)
-        const button=card.querySelector(selector)
-        const focus=button.disabled?card.querySelector(step===1?'.up':'.down'):button
-        focus.focus({preventScroll:true})
-        card.scrollIntoView({block:'nearest'})
-      }
+  enableSorting(list,active,'.drag-page', (cards,to)=>{
+    cards.forEach((card,index)=>{card.querySelector('strong').textContent=pad(index+1)})
+    if(to!==undefined) {
+      save.disabled=false
+      save.textContent='Salvar ordem'
+      $('#page-order-status').textContent='Página movida para a posição '+(to+1)+'.'
     }
-    enableDrag(list,cards,card,card.querySelector('.drag-page'),'.page-grip',movePage)
-  }
+  })
   save.onclick=async()=>{
     save.disabled=true
     list.inert=true
@@ -707,15 +685,24 @@ async function deletePortfolioPage(page) {
   catch(error){notify(error.message)}
 }
 function enablePhotoSorting(list,photos) {
-  const rows=Array.from(list.children)
   const status=$('#photo-order-status')
-  function updateRows() {
+  const rows=enableSorting(list,photos,'.drag-photo',(rows,to)=>{
+    updateCover(rows)
+    if(to!==undefined) status.textContent='Foto movida para a posição '+(to+1)+'.'
+  })
+  for(const row of rows) {
+    row.querySelector('.set-cover').onclick=()=>{
+      const index=rows.indexOf(row)
+      for(const [i,photo] of photos.entries()) photo.cover=i===index
+      updateCover(rows)
+      status.textContent='Foto '+(index+1)+' definida como capa.'
+    }
+  }
+  function updateCover(rows) {
     const cover=photos.findIndex(photo=>photo.cover)
     rows.forEach((row,index)=>{
       const selected=index===Math.max(0,cover)
       row.querySelector('strong').textContent='Foto '+pad(index+1)
-      row.querySelector('.up').disabled=index===0
-      row.querySelector('.down').disabled=index===rows.length-1
       const button=row.querySelector('.set-cover')
       button.textContent=selected?'★ Capa':'Definir capa'
       button.setAttribute('aria-pressed',String(selected))
@@ -723,24 +710,27 @@ function enablePhotoSorting(list,photos) {
       row.querySelector('.drag-photo').setAttribute('aria-label','Arrastar foto '+(index+1))
     })
   }
+}
+function enableSorting(list,items,handleSelector,renderOrder) {
+  const rows=Array.from(list.children)
+  function updateRows(to) {
+    rows.forEach((row,index)=>{
+      row.querySelector('.up').disabled=index===0
+      row.querySelector('.down').disabled=index===rows.length-1
+    })
+    renderOrder(rows,to)
+  }
   function move(row,to) {
     const from=rows.indexOf(row)
-    if(from===to || to<0 || to>=rows.length) return
-    const anchor=from<to?rows[to].nextSibling:rows[to]
-    list.insertBefore(row,anchor)
+    if(from===to || to<0 || to>=rows.length || list.inert) return
+    list.insertBefore(row,from<to?rows[to].nextSibling:rows[to])
     rows.splice(from,1)
     rows.splice(to,0,row)
-    photos.splice(to,0,photos.splice(from,1)[0])
-    updateRows()
-    status.textContent='Foto movida para a posição '+(to+1)+'.'
+    items.splice(to,0,items.splice(from,1)[0])
+    updateRows(to)
   }
   for(const row of rows) {
-    const handle=row.querySelector('.drag-photo')
-    row.querySelector('.set-cover').onclick=()=>{
-      for(const [index,photo] of photos.entries()) photo.cover=rows[index]===row
-      updateRows()
-      status.textContent='Foto '+(rows.indexOf(row)+1)+' definida como capa.'
-    }
+    const handle=row.querySelector(handleSelector)
     for(const [selector,step] of [['.up',-1],['.down',1]]) {
       row.querySelector(selector).onclick=()=>{
         move(row,rows.indexOf(row)+step)
@@ -750,11 +740,12 @@ function enablePhotoSorting(list,photos) {
         row.scrollIntoView({block:'nearest'})
       }
     }
-    enableDrag(list,rows,row,handle,'.photo-grip',move)
+    enableDrag(list,rows,row,handle,move)
   }
   updateRows()
+  return rows
 }
-function enableDrag(list,rows,row,handle,grip,move) {
+function enableDrag(list,rows,row,handle,move) {
     handle.onpointerdown=event=>{
       if(!event.isPrimary || event.button!==0 || handle.disabled || rows.length<2 || list.inert) return
       handle.setPointerCapture(event.pointerId)
@@ -773,7 +764,7 @@ function enableDrag(list,rows,row,handle,grip,move) {
           target=next
           if(target!==row) target.classList.add(rows.indexOf(target)<rows.indexOf(row)?'drop-before':'drop-after')
         }
-        const anchor=row.querySelector(grip).getBoundingClientRect()
+        const anchor=handle.parentElement.getBoundingClientRect()
         const dx=x-event.clientX+origin.left-anchor.left
         const dy=y-event.clientY+origin.top-anchor.top
         handle.style.translate=dx+'px '+dy+'px'
@@ -790,13 +781,13 @@ function enableDrag(list,rows,row,handle,grip,move) {
       function end(e) {
         if(e.pointerId!==event.pointerId) return
         cancelAnimationFrame(frame)
-        handle.onpointermove=handle.onpointerup=handle.onlostpointercapture=null
+        handle.onpointermove=handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=null
         row.classList.remove('sorting')
         handle.style.removeProperty('translate')
         target.classList.remove('drop-before','drop-after')
         if(e.type==='pointerup') move(row,rows.indexOf(target))
       }
-      handle.onpointerup=handle.onlostpointercapture=end
+      handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=end
     }
 }
 function editPortfolioPage(page,pages,pool) {

@@ -1,4 +1,5 @@
 *{box-sizing:border-box}
+img,a{-webkit-touch-callout:none}
 :root{
   color-scheme:dark;
   --paper:#101116;
@@ -339,7 +340,8 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 .order-controls .tools{gap:6px}
 .order-controls .pill{min-width:44px;min-height:44px;font-size:19px;padding:6px}
 #portfolio-pages{overflow-anchor:none}
-.portfolio-card{position:relative}
+.sorting .drag-page,.sorting .drag-photo{pointer-events:none}
+.portfolio-card{position:relative;scroll-margin-top:80px}
 .page-grip{position:relative}
 .drag-page{cursor:grab;touch-action:none;user-select:none}
 .drag-page>*{pointer-events:none}

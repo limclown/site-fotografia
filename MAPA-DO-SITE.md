@@ -2,9 +2,11 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 7c8ec6ee409987e048574cf68cb04cbd181f8c93c9b3fa8238e5f67ca66d4a8d -->
+<!-- site-source-sha256: 1dd140f2ed2b35522002fbfeed1c727a506dbb74e47f16e2e764b101406ed570 -->
 
 ## Navegação
+
+Em todas as telas, inclusive no visualizador e no painel, o site cancela a abertura do menu de contexto do navegador. Os botões de download continuam disponíveis nas entregas liberadas.
 
 | Rota | Acesso e finalidade |
 | --- | --- |
@@ -105,11 +107,13 @@ flowchart TD
   A["Painel do fotógrafo"] --> B["Editar páginas do portfólio"]
   B --> C["Criar ou editar página"]
   C --> D["Escolher fotos disponíveis ou enviar novas"]
-  D --> E["Reordenar fotos e escolher capa"]
+  D --> E["Arrastar miniaturas ou usar setas e escolher capa"]
   E --> F["Editar título categoria e descrição"]
   F --> G["Salvar página"]
   G --> H["Página visível aparece no site"]
-  B --> I["Reordenar páginas e salvar ordem"]
+  B --> I["Arrastar capas ou usar setas"]
+  I --> L["Salvar ordem"]
+  L --> B
   B --> J["Excluir para a lixeira"]
   J --> K["Restaurar página"]
 ```
