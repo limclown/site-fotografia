@@ -24,7 +24,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 - A referência visual é o perfil [@limclown](https://www.instagram.com/limclown/). A seleção inicial reúne música ao vivo, dança, cenas urbanas de Blumenau e natureza.
 - O fundo é liso e escuro. A interface ajusta seu tom à cor predominante das fotos exibidas. As fotos aparecem em quadros próprios, com miniaturas e imagens ampliadas.
-- A capa, as miniaturas e os quadros do portfólio usam cantos arredondados. Os quadros da capa, do portfólio e das galerias acompanham a proporção da imagem, sem faixas laterais internas. A visualização ampliada preserva todos os cantos da imagem.
+- A capa, as miniaturas e os quadros do portfólio usam cantos arredondados. Os quadros da capa, do portfólio, das galerias e das miniaturas abaixo da capa acompanham a proporção da imagem, sem faixas internas laterais, superiores ou inferiores. A visualização ampliada preserva todos os cantos da imagem.
 - A capa mostra a foto inteira por padrão. O fotógrafo pode escolher um recorte para o início no visualizador de enquadramento. O portfólio, as miniaturas, as galerias e a ampliação mostram a foto inteira.
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.

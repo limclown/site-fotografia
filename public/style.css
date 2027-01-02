@@ -60,9 +60,17 @@ h1,h2,h3{font:normal clamp(46px,5vw,86px)/1.05 Georgia,serif;letter-spacing:-.05
 svg{vertical-align:middle}
 .bar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
 .strip{gap:12px}
-.thumb{width:clamp(75px,7vw,120px);aspect-ratio:1.55;position:relative;opacity:.68;border-radius:7px;overflow:hidden}
+.thumb{
+  --thumb-height:clamp(48px,4.8vw,76px);--thumb-width:clamp(100px,12vw,180px);
+  position:relative;display:grid;place-items:center;min-width:44px;min-height:44px;
+  width:auto;height:auto;opacity:.68;border-radius:7px;background:transparent;overflow:visible
+}
+.thumb>.visual{
+  position:static;display:block;width:auto;height:auto;max-width:var(--thumb-width);
+  max-height:var(--thumb-height);border-radius:inherit
+}
 .thumb:hover,.thumb.active{opacity:1}
-.thumb.active{outline:1px solid var(--ink);outline-offset:4px}
+.thumb.active>.visual{outline:2px solid var(--accent);outline-offset:3px}
 .controls{gap:14px;font-variant-numeric:tabular-nums}
 .track{width:100px;height:1px;background:var(--line);margin:0 2px}
 .track div{height:100%;background:var(--ink);transition:.3s}
@@ -124,7 +132,7 @@ article{border-top:1px solid var(--line);padding:20px 0}
  .hero h1{font-size:clamp(49px,14vw,95px);margin:20px 0 23px}
  .hero .action{padding:13px 22px}
 
- .thumb{width:14vw;aspect-ratio:1.15}
+ .thumb{--thumb-height:clamp(44px,12vw,64px);--thumb-width:clamp(80px,26vw,120px)}
  .controls{gap:8px}
  .track{width:30px}
  .controls .prev{margin-left:0}
@@ -162,12 +170,11 @@ small,.label,.current,.contact em{color:var(--accent)}
 .story h1 em{color:var(--accent)}
 .story .label:before{background:var(--accent);width:50px}
 .story h1{max-width:100%;text-wrap:balance}
-.thumb,.picture{background-color:#ffffff09}
+.picture{background-color:#ffffff09}
 .print,.picture,.thumb{isolation:isolate}
 .strip{max-width:54vw;position:relative;scroll-snap-type:x proximity}
 .strip .thumb{scroll-snap-align:start}
 .thumb{transition:opacity .24s,outline-color .24s}
-.thumb.active{outline:2px solid var(--accent);outline-offset:3px}
 .track div{background:var(--accent);transition:width .45s var(--ease)}
 .circle,.close,.heart,.text,.action,.pill{transition:background-color .24s,color .24s,border-color .24s,box-shadow .24s,translate .24s var(--ease)}
 .action{font-weight:600}
@@ -265,7 +272,6 @@ input[type=file]:hover::file-selector-button{background:#514b73}
   .story h1{margin:15px 0 22px}
   .print{aspect-ratio:1.08}
   .strip{max-width:calc(100% - 110px);gap:10px}
-  .thumb{width:max(44px,calc((100% - 30px)/4))}
   .controls .circle{width:44px;height:44px}
   .bar{gap:10px}
   .tools{gap:10px}
