@@ -11,6 +11,7 @@ import {handle,displaySuffix} from './lib/gallery.js'
 import {acceptanceRequestContext} from './lib/terms-acceptance.js'
 import {collection} from './public/acervo.js'
 import {serveArchive} from './lib/archive.js'
+import {apiErrorResponse} from './lib/public-error.js'
 
 const port = Number(process.env.PICS_PORT || 4173)
 const dir = process.env.PICS_DEMO === 'test' ? '.local/test-'+randomUUID() : '.local'
@@ -261,7 +262,11 @@ http.createServer(async(req,res)=>{
     if(!/^(?:[a-z-]+\.(html|css|js|svg|ico|png)|fotos\/[a-z]+\.(jpg|webp)|fotos\/responsivas\/[a-z]+-(640|1280)\.webp)$/.test(path)) return res.writeHead(404).end()
     res.setHeader('Content-Type',mime[path.split('.').pop()])
     res.end(await readFile('public/'+path))
-  }catch(error){res.writeHead(400).end(JSON.stringify({error:error.message}))}
+  }catch(error){
+    if(error.code==='ENOENT') return res.writeHead(404).end()
+    const response=apiErrorResponse(error)
+    res.writeHead(response.status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(response.body))
+  }
 }).listen(port,'127.0.0.1',()=>{
   const url='http://127.0.0.1:'+port
   console.log(url)

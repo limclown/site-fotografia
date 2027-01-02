@@ -2,7 +2,7 @@
 
 Portfólio pessoal do Limclown, com seleção e entrega de fotos. O contato é pics@limclown.com.br.
 
-O [mapa do site](MAPA-DO-SITE.md) reúne as rotas, os fluxogramas e as ações da API. Revise-o a cada alteração. Depois execute `npm run mapa:atualizar` e `npm run mapa:verificar`. O build verifica a revisão antes da publicação.
+O mapa do site é mantido localmente em `MAPA-DO-SITE.md`, fora do Git e da publicação. Revise-o a cada alteração. Depois execute `npm run mapa:atualizar` e `npm run mapa:verificar`. O build confere a impressão digital dos arquivos em `SITE-SOURCE.sha256` sem precisar do mapa.
 
 ## Forma de trabalho no Limclown
 

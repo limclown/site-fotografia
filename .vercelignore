@@ -3,3 +3,5 @@ node_modules
 *.cmd
 RETOMAR.md
 .env*
+/plans/
+/MAPA-DO-SITE.md

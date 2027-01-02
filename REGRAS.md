@@ -4,8 +4,8 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 ## Manutenção do mapa
 
-- A cada alteração no site, revise [MAPA-DO-SITE.md](MAPA-DO-SITE.md), incluindo os fluxogramas, rotas e ações afetados.
-- Após revisar, execute `npm run mapa:atualizar` e `npm run mapa:verificar`. O build da Vercel verifica a assinatura dos arquivos monitorados e bloqueia a publicação se o mapa estiver desatualizado.
+- A cada alteração no site, revise o arquivo local `MAPA-DO-SITE.md`, incluindo os fluxogramas, rotas e ações afetados. O mapa permanece fora do Git e da publicação.
+- Após revisar, execute `npm run mapa:atualizar` e `npm run mapa:verificar`. O build da Vercel verifica a impressão digital dos arquivos monitorados e bloqueia a publicação quando ela estiver desatualizada.
 
 ## Identidade e escopo
 

@@ -656,4 +656,19 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
   *,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
   #app[aria-busy]::before{transform:none;width:100%}
 }
+@media(max-width:760px){
+  header nav a{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+  header .client{min-width:44px;min-height:44px}
+  header .brand{display:inline-flex;align-items:center;min-height:44px}
+}
+@media(max-width:800px){
+  .booking-page .booking-date .month button{width:44px;height:44px}
+  .booking-page #booking-terms-link{display:inline-flex;align-items:center;min-height:44px}
+}
+@media(max-width:430px){
+  .booking-page{padding-inline:16px}
+  .booking-page .booking-date .calendar{padding-inline:0}
+  .booking-page .booking-date .days{gap:3px}
+  .booking-page .booking-date .days button{min-height:44px}
+}
 .login-option{display:block;margin:22px auto 0;color:var(--accent)}
