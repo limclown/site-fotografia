@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "node dev.js",
-    "test": "node --test"
+    "test": "node --test",
+    "mapa:verificar": "node scripts/check-site-map.mjs",
+    "mapa:atualizar": "node scripts/check-site-map.mjs --update",
+    "build": "node scripts/check-site-map.mjs"
   },
   "engines": {
     "node": ">=22"

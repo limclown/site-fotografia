@@ -1,0 +1,188 @@
+# Mapa do site Limclown
+
+Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
+
+<!-- site-source-sha256: 7c8ec6ee409987e048574cf68cb04cbd181f8c93c9b3fa8238e5f67ca66d4a8d -->
+
+## Navegação
+
+| Rota | Acesso e finalidade |
+| --- | --- |
+| `#inicio` ou endereço sem fragmento | Público, capa e destaques |
+| `#portfolio` | Público, páginas e filtros do portfólio |
+| `#ensaio`/identificador | Público, fotos do ensaio; aceita também índices antigos |
+| `#contato` | Público, calendário e pedido de agendamento |
+| `#conversa`/acesso | Cliente, conversa privada do pedido |
+| `#conversa` | Entrada manual para o link privado |
+| `#cliente` | Entrada do código de uma galeria |
+| `#galeria`/código | Cliente, seleção ou entrega da galeria |
+| `#painel` | Fotógrafo, acesso e gestão das galerias |
+| `#novo` | Fotógrafo, criação de galeria |
+| `#portfolio-editor` | Fotógrafo, edição e organização do portfólio |
+| `#agenda` | Fotógrafo, pedidos e disponibilidade |
+| `#pedido`/id | Fotógrafo, detalhes e conversa do pedido |
+
+Uma rota desconhecida abre a entrada de código do cliente. Os dados privados exigem autorização na API mesmo quando a rota é aberta diretamente.
+
+```mermaid
+flowchart TD
+  Home["Início"] --> Portfolio["Portfólio"]
+  Portfolio --> Essay["Ensaio"]
+  Home --> Contact["Contato"]
+  Home --> Client["Área do cliente"]
+  Client --> Gallery["Galeria por código"]
+  Contact --> Request["Pedido de agendamento"]
+  Request --> Conversation["Conversa privada"]
+  Home --> Panel["Painel do fotógrafo"]
+  Panel --> New["Nova galeria"]
+  Panel --> Editor["Editor do portfólio"]
+  Panel --> Calendar["Agenda"]
+  Calendar --> Order["Pedido e conversa"]
+```
+
+## Acesso do fotógrafo
+
+```mermaid
+flowchart TD
+  A["Abrir painel"] --> B{"Sessão válida?"}
+  B -->|Sim| C["Gestão do fotógrafo"]
+  B -->|Não| D{"Forma de acesso"}
+  D -->|Senha| E["Autenticar no Supabase"]
+  D -->|Código por e-mail| F["Validar endereço do fotógrafo"]
+  F --> G["Solicitar código ao Supabase e enviar pela Zoho"]
+  G --> H["Informar código recebido"]
+  H --> I["Validar código no Supabase"]
+  E --> J["Validar proprietário"]
+  I --> J
+  J -->|Autorizado| C
+  J -->|Recusado| D
+```
+
+O código de login é enviado ao endereço do fotógrafo. O pedido tem limite de um por minuto. A verificação de e-mail do painel testa a autenticação SMTP sem enviar mensagem.
+
+## Galerias de seleção e entrega
+
+```mermaid
+flowchart TD
+  A["Fotógrafo cria galeria privada"] --> B{"Modo escolhido"}
+  B -->|Com seleção| C["Enviar prévias"]
+  C --> D["Cliente abre link e escolhe fotos"]
+  D --> E["Cliente salva seleção"]
+  E --> F["Fotógrafo confirma"]
+  F --> G["Enviar finais ou usar originais"]
+  G --> H["Liberar entrega"]
+  B -->|Entrega direta| I["Enviar fotos prontas"]
+  I --> H
+  H --> J["Mesmo link permite baixar fotos e ZIP"]
+  A --> K["Enviar código e link ao fotógrafo"]
+  K -->|Falha de e-mail| L["Galeria permanece salva e link pode ser copiado"]
+```
+
+O fotógrafo pode alterar nome e categoria, revogar o link, reenviar o código e apagar a galeria. A revogação gera outro código. A exclusão desativa o acesso e remove os arquivos relacionados. A publicação no portfólio exige uma ação explícita.
+
+## Fotos e economia de dados
+
+```mermaid
+flowchart TD
+  A["Selecionar JPEG PNG ou WebP"] --> B["Preparar original e versões de exibição"]
+  B --> C["Enviar ao armazenamento privado"]
+  C --> D["Registrar foto na galeria ou no portfólio"]
+  D --> E["API autoriza prévias"]
+  E --> F{"Tela e conexão"}
+  F -->|Menor consumo| G["Versão pequena"]
+  F -->|Tela ou conexão adequada| H["Versão maior"]
+  G --> I["Exibir sob demanda"]
+  H --> I
+  I --> J["Download autorizado usa original"]
+```
+
+As fotos têm bordas arredondadas e não exibem nomes nas miniaturas. O navegador escolhe versões conforme a tela e os sinais de conexão disponíveis. URLs assinadas expiram em até uma hora. O ZIP consulta a entrega autorizada e transmite os arquivos originais.
+
+## Editor do portfólio
+
+```mermaid
+flowchart TD
+  A["Painel do fotógrafo"] --> B["Editar páginas do portfólio"]
+  B --> C["Criar ou editar página"]
+  C --> D["Escolher fotos disponíveis ou enviar novas"]
+  D --> E["Reordenar fotos e escolher capa"]
+  E --> F["Editar título categoria e descrição"]
+  F --> G["Salvar página"]
+  G --> H["Página visível aparece no site"]
+  B --> I["Reordenar páginas e salvar ordem"]
+  B --> J["Excluir para a lixeira"]
+  J --> K["Restaurar página"]
+```
+
+Fotos iniciais, galerias publicadas e envios do editor compõem o catálogo disponível. Páginas ocultas ou na lixeira não aparecem para o público. O editor permite restaurar a edição de uma página de origem e preserva os arquivos das galerias.
+
+## Agendamento do cliente
+
+```mermaid
+flowchart TD
+  A["Contato"] --> B["Consultar datas ocupadas"]
+  B --> C["Escolher dia disponível"]
+  C --> D["Informar nome e e-mail, telefone opcional e detalhes"]
+  D --> E["Validar dia e salvar pedido pendente"]
+  E --> F["Avisar fotógrafo por e-mail"]
+  E --> G["Enviar link privado ao cliente"]
+  G --> H["Abrir conversa e enviar mensagem"]
+  E --> I["Se e-mail falhar, pedido continua salvo"]
+```
+
+O calendário utiliza o horário de Brasília. O cliente solicita um dia por pedido. O servidor verifica a disponibilidade novamente. O código da conversa é aleatório e o banco guarda apenas seu resumo criptográfico.
+
+## Agenda do fotógrafo e mensagens
+
+```mermaid
+flowchart TD
+  A["Agenda do fotógrafo"] --> B["Abrir pedido"]
+  B --> C{"Decisão"}
+  C -->|Confirmar| D["Dia ocupado no calendário público"]
+  C -->|Cancelar| E["Cliente perde acesso à conversa"]
+  E --> F["Histórico legível no painel"]
+  D --> G["Responder na conversa"]
+  G --> H["Salvar mensagem e avisar cliente por e-mail"]
+  A --> I["Selecionar várias datas e bloquear"]
+  I --> D
+  F --> J["Liberar dia quando necessário"]
+  I --> J
+  J --> K["Dia disponível para novos pedidos"]
+```
+
+O bloqueio em lote aceita datas de meses diferentes. Pedidos cancelados mantêm o dia ocupado até liberação pelo fotógrafo. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel.
+
+## Serviços e publicação
+
+```mermaid
+flowchart LR
+  Browser["Navegador"] --> Vercel["Interface e API na Vercel"]
+  Vercel --> Auth["Supabase Auth"]
+  Vercel --> DB["PostgreSQL com RLS"]
+  Vercel --> Storage["Storage privado e URLs assinadas"]
+  Vercel --> Mail["Zoho SMTP"]
+  Git["GitHub main"] --> Build["Build da Vercel"]
+  Build --> Check["Verificar mapa atualizado"]
+  Check -->|Aprovado| Deploy["Publicação"]
+```
+
+As credenciais permanecem nas variáveis de ambiente. A API valida o proprietário nas operações administrativas. O projeto e seus serviços são exclusivos do Limclown. A verificação do mapa impede o build quando os arquivos monitorados mudam sem revisão do documento.
+
+## Inventário das ações da API
+
+Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige sessão do proprietário.
+
+| Grupo | Ações |
+| --- | --- |
+| Autenticação | `login`, `requestLoginCode`, `verifyLoginCode`, `verifyEmail` |
+| Consulta pública | `catalog`, `portfolio`, `open`, `select`, `download` |
+| Galerias | `list`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
+| Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
+| Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
+| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `blockDate`, `blockDates`, `bookingStatus` |
+
+O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
+
+## Manutenção obrigatória
+
+Ao alterar qualquer página, fluxo, API, migração, configuração ou regra do site, revise este mapa e os fluxogramas. Depois execute `npm run mapa:atualizar` para registrar a revisão e `npm run mapa:verificar` para conferir a cobertura. Execute os testes e publique pela branch principal. O build verifica a assinatura dos arquivos monitorados.

@@ -2,6 +2,11 @@
 
 Este documento registra as decisões e regras usadas para criar o site pessoal de fotografia Limclown.
 
+## Manutenção do mapa
+
+- A cada alteração no site, revise [MAPA-DO-SITE.md](MAPA-DO-SITE.md), incluindo os fluxogramas, rotas e ações afetados.
+- Após revisar, execute `npm run mapa:atualizar` e `npm run mapa:verificar`. O build da Vercel verifica a assinatura dos arquivos monitorados e bloqueia a publicação se o mapa estiver desatualizado.
+
 ## Identidade e escopo
 
 - Domínio principal [limclown.com.br](https://limclown.com.br) e contato pics@limclown.com.br.
@@ -24,7 +29,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 - Em Contato, o cliente escolhe o dia e informa nome, e-mail obrigatório, telefone opcional e detalhes do ensaio. O calendário considera o horário de Brasília.
 - Depois de salvar o pedido, envie ao fotógrafo o link do painel e ao cliente o link privado da conversa. Avise o cliente por e-mail quando o fotógrafo enviar uma mensagem. O texto da conversa fica no site.
-- O pedido fica pendente até o fotógrafo confirmar o dia em Agenda e mensagens. Dias confirmados ou bloqueados ficam cinza, riscados e indisponíveis. Cancelar uma confirmação ou liberar um bloqueio reabre o dia.
+- O pedido fica pendente até o fotógrafo confirmar o dia em Agenda e mensagens. Dias confirmados ou bloqueados ficam cinza, riscados e indisponíveis. O cancelamento retira o acesso do cliente e mantém o dia ocupado até o fotógrafo liberá-lo.
 - A resposta é enviada na conversa interna. O cliente guarda o link privado para acompanhar o pedido. O banco guarda apenas o resumo criptográfico do código de acesso. A agenda pública exibe somente as datas ocupadas.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
 - A exibição escolhe versões WebP de até 640 ou 1.280 pixels conforme a tela, a conexão e a preferência de economia de dados do navegador. O visualizador usa prévias e não solicita o original automaticamente.

@@ -2,6 +2,8 @@
 
 Portfólio pessoal do Limclown, com seleção e entrega de fotos. O contato é pics@limclown.com.br.
 
+O [mapa do site](MAPA-DO-SITE.md) reúne as rotas, os fluxogramas e as ações da API. Revise-o a cada alteração. Depois execute `npm run mapa:atualizar` e `npm run mapa:verificar`. O build verifica a revisão antes da publicação.
+
 ## Forma de trabalho no Limclown
 
 - Execute as tarefas com **gpt-6-luna** no nível Máximo (`max`). Verifique o resultado com **gpt-6.2-sol** no nível Médio (`medium`). Registre qualquer etapa que o ambiente impedir.
