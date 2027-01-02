@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 1dd140f2ed2b35522002fbfeed1c727a506dbb74e47f16e2e764b101406ed570 -->
+<!-- site-source-sha256: f46ea23b9bc5f7229297c7ed088a68dadb0c24ad34799af3f551ad90d56dcaf1 -->
 
 ## Navegação
 
@@ -107,7 +107,7 @@ flowchart TD
   A["Painel do fotógrafo"] --> B["Editar páginas do portfólio"]
   B --> C["Criar ou editar página"]
   C --> D["Escolher fotos disponíveis ou enviar novas"]
-  D --> E["Arrastar miniaturas ou usar setas e escolher capa"]
+  D --> E["Ordenar fotos na grade de largura total por arraste ou setas e escolher capa"]
   E --> F["Editar título categoria e descrição"]
   F --> G["Salvar página"]
   G --> H["Página visível aparece no site"]

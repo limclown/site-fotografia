@@ -746,6 +746,7 @@ function enableSorting(list,items,handleSelector,renderOrder) {
   return rows
 }
 function enableDrag(list,rows,row,handle,move) {
+    handle.ondragstart=event=>event.preventDefault()
     handle.onpointerdown=event=>{
       if(!event.isPrimary || event.button!==0 || handle.disabled || rows.length<2 || list.inert) return
       handle.setPointerCapture(event.pointerId)
@@ -757,7 +758,16 @@ function enableDrag(list,rows,row,handle,move) {
         if(speed) window.scrollBy({top:speed,behavior:'instant'})
         const bounds=list.getBoundingClientRect()
         const hit=document.elementFromPoint(Math.max(bounds.left,Math.min(x,bounds.right-1)),Math.max(1,Math.min(y,innerHeight-1)))
-        const over=hit?.closest('.portfolio-photo-row,.portfolio-card')
+        let over=hit?.closest('.portfolio-photo-row,.portfolio-card')
+        if(hit===list && list.id==='edit-photos') {
+          // No espaço entre duas fotos, use a borda mais próxima.
+          let closest=Infinity
+          for(const photo of rows) {
+            const rect=photo.getBoundingClientRect()
+            const distance=Math.hypot(Math.max(rect.left-x,0,x-rect.right),Math.max(rect.top-y,0,y-rect.bottom))
+            if(distance<closest) {closest=distance;over=photo}
+          }
+        }
         const next=y<bounds.top?rows[0]:y>bounds.bottom?rows.at(-1):over
         if(next && next.parentElement===list && next!==target) {
           target.classList.remove('drop-before','drop-after')
@@ -785,7 +795,10 @@ function enableDrag(list,rows,row,handle,move) {
         row.classList.remove('sorting')
         handle.style.removeProperty('translate')
         target.classList.remove('drop-before','drop-after')
-        if(e.type==='pointerup') move(row,rows.indexOf(target))
+        if(e.type==='pointerup') {
+          move(row,rows.indexOf(target))
+          if(row!==target) row.scrollIntoView({block:'nearest',behavior:'instant'})
+        }
       }
       handle.onpointerup=handle.onpointercancel=handle.onlostpointercapture=end
     }
@@ -830,12 +843,14 @@ function editPortfolioPage(page,pages,pool) {
     },{rootMargin:'200px'})
     app.innerHTML=`<section class="editing"><small>Painel do fotógrafo</small><h1>${page?'Editar página':'Nova página'}</h1>
       <form id="portfolio-form" class="portfolio-editor">
+      <div class="page-details">
       <label>Título<input name="title" required maxlength="60" value="${escapeHtml(draft.title)}"></label>
       <label>Categoria exibida acima do título<input name="category" required maxlength="30" placeholder="Ex. Recap 2025" value="${escapeHtml(draft.category)}"></label>
       <label>Descrição<textarea name="description" maxlength="1000" rows="4">${escapeHtml(draft.description)}</textarea></label>
       <label>Ordem no portfólio<input name="position" type="number" min="0" max="9999" required value="${draft.position}"></label>
       <label class="inline-check"><input name="hidden" type="checkbox" ${draft.hidden?'checked':''}> Ocultar página do público</label>
-      <h2>Fotos da página</h2><p>Arraste as miniaturas ou use as setas para ordenar as fotos. Escolha a capa em “Definir capa”.</p>
+      </div>
+      <h2>Fotos da página</h2><p>Arraste uma foto até a posição desejada ou use as setas. Salve a página para publicar a nova ordem.</p>
       <label>Enviar fotos do computador<input id="portfolio-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
       <p>JPEG, PNG ou WebP de até 50 MB por foto. Salve a página para publicar as alterações.</p>
       <div id="photo-order-status" role="status"></div>
@@ -850,11 +865,12 @@ function editPortfolioPage(page,pages,pool) {
       if(!photo) continue
       const row=document.createElement('div')
       row.className='portfolio-photo-row'
-      row.innerHTML=`<div class="photo-grip"><button class="drag-photo" type="button" tabindex="-1"><span class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</span></button></div>
-        <div><strong>Foto ${pad(index+1)}</strong><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(entry.alt)}"></label></div>
+      row.innerHTML=`<div class="photo-grip"><button class="drag-photo" type="button" tabindex="-1" draggable="false"><span class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</span>
+        <strong>Foto ${pad(index+1)}</strong><span class="grip-label">⠿ Arrastar</span></button></div>
+        <div><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(entry.alt)}"></label></div>
         <div class="tools"><button type="button" class="pill set-cover">Definir capa</button>
-        <button type="button" class="pill up" aria-label="Mover para cima" ${index===0?'disabled':''}>↑</button>
-        <button type="button" class="pill down" aria-label="Mover para baixo" ${index===draft.photos.length-1?'disabled':''}>↓</button>
+        <button type="button" class="pill up" aria-label="Mover foto para antes" title="Mover para antes"></button>
+        <button type="button" class="pill down" aria-label="Mover foto para depois" title="Mover para depois"></button>
         <button type="button" class="text remove-photo">Remover</button></div>`
       row.querySelector('input').oninput=e=>{entry.alt=e.target.value}
       row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(draft.photos.indexOf(entry),1);render()}
