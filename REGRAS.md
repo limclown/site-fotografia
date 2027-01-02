@@ -27,6 +27,9 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 
 ### Agenda e atendimento
 
+- A cobertura de eventos e baladas recebe orçamento individual. A entrada é de 30% e o saldo vence até o início da cobertura. O cliente aceita a versão do orçamento e a condição de não devolução em caso de cancelamento pelo contratante, preservados os direitos legais e a proporcionalidade. O fotógrafo verifica o pagamento antes de confirmar a data. Alterações exigem novo aceite.
+- As regras exibidas e a versão dos termos ficam em `public/contract.js`. Ao revisar os termos, preserve a versão anterior para os contratos já aceitos.
+
 - Em Contato, o cliente escolhe o dia e informa nome, e-mail obrigatório, telefone opcional e detalhes do ensaio. O calendário considera o horário de Brasília.
 - Depois de salvar o pedido, envie ao fotógrafo o link do painel e ao cliente o link privado da conversa. Avise o cliente por e-mail quando o fotógrafo enviar uma mensagem. O texto da conversa fica no site.
 - O pedido fica pendente até o fotógrafo confirmar o dia em Agenda e mensagens. Dias confirmados ou bloqueados ficam cinza, riscados e indisponíveis. O cancelamento retira o acesso do cliente e mantém o dia ocupado até o fotógrafo liberá-lo.

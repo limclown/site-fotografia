@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: be8c94c59bbc95595aeb4e6599f19b4dafd6b09da3a03f4d43110c1651c61bde -->
+<!-- site-source-sha256: 2801ca6cc078fbbe329f988c5f16abea6ec805867dc094a494a3d81c06200979 -->
 
 ## Navegação
 
@@ -144,10 +144,19 @@ flowchart TD
   E --> F["Avisar fotógrafo por e-mail"]
   E --> G["Enviar link privado ao cliente"]
   G --> H["Abrir conversa e enviar mensagem"]
+    E --> Q["Fotógrafo informa orçamento individual"]
+    Q --> R["Sistema calcula entrada de 30% e saldo"]
+    R --> S["Cliente lê as regras e aceita a versão do orçamento"]
+    S --> T["Cliente combina pagamento e envia comprovante na conversa"]
+    T --> U["Fotógrafo verifica a entrada e confirma a data"]
+    Q --> V["Alterar orçamento exige novo aceite"]
+    V --> R
   E --> I["Se e-mail falhar, pedido continua salvo"]
 ```
 
 O calendário utiliza o horário de Brasília. O cliente solicita um dia por pedido. O servidor verifica a disponibilidade novamente. O código da conversa é aleatório e o banco guarda apenas seu resumo criptográfico.
+
+As regras de eventos e baladas aparecem no contato e na conversa. O orçamento não usa pacotes. O servidor registra a versão aceita e a verificação manual da entrada. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite e verificação do fotógrafo. Pedidos antigos confirmados permanecem válidos.
 
 ## Agenda do fotógrafo e mensagens
 
@@ -203,7 +212,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
-| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus` |
+  | Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus`, `setQuote`, `acceptQuote` |
 
 O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
 

@@ -41,6 +41,8 @@ Configure `RECEIPT_ENCRYPTION_KEY` no servidor com pelo menos 32 bytes aleatóri
 
 ## Avisos da agenda
 
+As regras de cobertura de eventos e baladas são exibidas na agenda. A entrada corresponde a 30% do orçamento individual. O cliente aceita o orçamento na conversa privada e envia o comprovante. O fotógrafo verifica o pagamento e confirma a data manualmente. A migração `20270102010000_contratos_agenda.sql` deve ser aplicada no Supabase antes de publicar esta versão.
+
 Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem enviar mensagens. Para confirmar a entrega, confira o recebimento dos avisos em um agendamento autorizado.
 
 Em **Disponibilidade**, selecione dias em um ou mais meses e confirme o bloqueio em lote. Se um deles já estiver ocupado, o lote inteiro será recusado. O cliente solicita um dia por pedido.

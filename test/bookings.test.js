@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {handle} from '../lib/gallery.js'
+import {termsVersion,entryCents} from '../public/contract.js'
 
 function fixture(){
   const items=[],messages=[]
@@ -12,6 +13,10 @@ function fixture(){
     getBooking:where=>items.find(item=>Object.entries(where).every(([key,value])=>item[key]===value)),
     inbox:()=>items,
     updateBooking:(item,status)=>{item.status=status},
+    updateContract:(item,patch,accepted=false)=>{
+      if(item.status!=='pending' || (accepted&&!item.quote_accepted_at)) throw Error('Pedido alterado.')
+      Object.assign(item,patch)
+    },
     addMessage:message=>messages.push(message),
     messages:id=>messages.filter(m=>m.booking_id===id)
   }
@@ -24,18 +29,45 @@ test('Agenda pública revela somente datas ocupadas e impede pedidos em dias ind
   await assert.rejects(handle(db,{...draft,day:'2001-01-01'}))
   await assert.rejects(handle(db,{...draft,email:''}))
   await assert.rejects(handle(db,{action:'blockDate',day:draft.day}))
-  await handle(db,draft)
+  const {access}=await handle(db,draft)
   const [{id}]=await db.inbox()
   assert.deepEqual((await handle(db,{action:'availability'})).busy,[])
   const confirm={action:'bookingStatus',id,status:'confirmed'}
   await assert.rejects(handle(db,confirm))
-  await handle(db,confirm,'owner')
+  await assert.rejects(handle(db,confirm,'owner'))
+  await handle(db,{action:'setQuote',id,totalCents:50000,scope:'22h às 01h, entrega em 10 dias úteis'},'owner')
+  const quote=db.inbox()[0].quote
+  await handle(db,{action:'acceptQuote',access,quoteId:quote.id,termsVersion,accepted:true,nonRefundableAcknowledged:true})
+  await handle(db,{...confirm,quoteId:quote.id,paymentVerified:true},'owner')
   const calendar=await handle(db,{action:'availability'})
   assert.deepEqual(calendar.busy,[draft.day])
   assert.deepEqual(Object.keys(calendar).sort(),['busy','today'])
   await assert.rejects(handle(db,draft))
   await handle(db,{...confirm,status:'cancelled'},'owner')
   assert.deepEqual((await handle(db,{action:'availability'})).busy,[])
+})
+
+test('Orçamento exige autorização, aceite da versão atual e verificação da entrada',async()=>{
+  const db=fixture(),{access}=await handle(db,draft),[{id}]=db.inbox()
+  const quote={action:'setQuote',id,totalCents:12345,scope:'Cobertura das 22h à 1h'}
+  await assert.rejects(handle(db,quote))
+  for(const totalCents of [0,-1,1.5,100000001]) await assert.rejects(handle(db,{...quote,totalCents},'owner'))
+  await handle(db,quote,'owner')
+  const first=db.inbox()[0].quote.id
+  const accept={action:'acceptQuote',access,quoteId:first,termsVersion,accepted:true,nonRefundableAcknowledged:true}
+  await assert.rejects(handle(db,{...accept,accepted:false}))
+  await assert.rejects(handle(db,{...accept,nonRefundableAcknowledged:false}))
+  await handle(db,accept)
+  await handle(db,{...quote,totalCents:20000},'owner')
+  await assert.rejects(handle(db,accept))
+  const second=db.inbox()[0].quote.id
+  const confirm={action:'bookingStatus',id,status:'confirmed',quoteId:second,paymentVerified:true}
+  await assert.rejects(handle(db,confirm,'owner'))
+  await handle(db,{...accept,quoteId:second})
+  await assert.rejects(handle(db,{...confirm,paymentVerified:false},'owner'))
+  await handle(db,confirm,'owner')
+  assert.equal(db.inbox()[0].status,'confirmed')
+  assert.equal(entryCents(12345),3704)
 })
 
 test('Cada link dá acesso somente à conversa do próprio pedido',async()=>{

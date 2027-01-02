@@ -402,6 +402,15 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 .agenda h1,.agenda h2{overflow-wrap:anywhere}
 .agenda .action:disabled,#save-order:disabled{opacity:.58;cursor:default}
 .agenda #booking-form p{font-size:14px}
+.booking-terms,.quote-panel{margin:20px 0;padding:18px;border:1px solid #ffffff30;border-radius:12px}
+.booking-terms summary{cursor:pointer;color:var(--ink);font-weight:600}
+.booking-terms h3{margin:18px 0 0;font-size:1rem}
+.booking-terms p,.quote-panel p{margin:8px 0}
+.quote-panel dl{display:grid;gap:8px;margin:16px 0}
+.quote-panel dl div{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.quote-panel dd{margin:0;font-weight:600}
+.agenda .accept-check{display:flex;align-items:flex-start;gap:10px;letter-spacing:normal;text-transform:none}
+.agenda .accept-check input{width:auto;flex:none;margin:4px 0 0}
 .agenda .calendar{max-width:550px}
 .agenda .calendar .days button{transition:color .18s,background-color .18s}
 .agenda .calendar .days button:enabled:focus-visible{outline-offset:0}

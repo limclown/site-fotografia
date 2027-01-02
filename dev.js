@@ -77,6 +77,13 @@ const db = {
   },
   inbox:()=>bookings.map(({access_hash,...item})=>({...item,photo_messages:messages.filter(m=>m.booking_id===item.id).slice(-1)})),
   getBooking:filter=>bookings.find(b=>Object.entries(filter).every(([key,value])=>b[key]===value)),
+  updateContract(item,patch,accepted=false){
+    const current=bookings.find(b=>b.id===item.id)
+    if(!current || current.status!=='pending' || current.quote?.id!==item.quote?.id || (accepted&&!current.quote_accepted_at))
+      throw Error('O orçamento ou pedido mudou. Atualize a conversa.')
+    if(patch.status==='confirmed' && this.busyDates(item.day,item.day).length) throw Error('Data ocupada.')
+    Object.assign(current,patch)
+  },
   updateBooking(item,status){
     if(status==='confirmed' && this.busyDates(item.day,item.day).length) throw Error('Data ocupada.')
     item.status=status
