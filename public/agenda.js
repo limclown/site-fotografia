@@ -163,16 +163,6 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       finally {block.inert=false}
     }
     const requests=find('#requests')
-    const cleanup=document.createElement('button')
-    cleanup.type='button'
-    cleanup.className='pill'
-    cleanup.textContent='Remover testes cancelados de 06 e 07/04/2027'
-    cleanup.onclick=()=>busy(cleanup,async()=>{
-      const result=await api('clearDemoOrders')
-      await inbox()
-      notify(result.count+' pedidos de teste removidos.')
-    })
-    requests.before(cleanup)
     const blocks=items.filter(item=>item.status==='blocked' && item.day>=availability.today)
       .sort((a,b)=>a.day.localeCompare(b.day))
     for(const item of [...blocks,...items.filter(item=>item.status!=='blocked')]){

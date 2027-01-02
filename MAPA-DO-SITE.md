@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 534fede5a49291834236e01cc9ce2b4ca87b43cc7c40cde8f2fd9ad008857735 -->
+<!-- site-source-sha256: be8c94c59bbc95595aeb4e6599f19b4dafd6b09da3a03f4d43110c1651c61bde -->
 
 ## Navegação
 
@@ -160,7 +160,6 @@ flowchart TD
   E --> F["Histórico legível no painel"]
   D --> G["Responder na conversa"]
   G --> H["Salvar mensagem e avisar cliente por e-mail"]
-  A --> P["Remover os dois pedidos de teste cancelados de abril"]
   G --> L["Mensagem ou comprovante com legenda opcional"]
   L --> M["API valida pedido e protege o arquivo no armazenamento privado"]
   M --> N["Registro cifrado em ordem de envio"]
@@ -204,7 +203,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
-| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `clearDemoOrders`, `blockDate`, `blockDates`, `bookingStatus` |
+| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus` |
 
 O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
 
