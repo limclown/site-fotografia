@@ -36,8 +36,16 @@ nav a:hover::after,nav a[aria-current]::after{transform:scaleX(1)}
 .action:hover{opacity:.84}
 .hero{display:grid;grid-template-columns:40% minmax(0,1fr);grid-template-rows:1fr auto;gap:36px 4vw;margin:0 var(--edge);padding:5vh 0;min-height:calc(100svh - 104px)}
 .visual{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center}
-.print{grid-column:2;grid-row:1;position:relative;display:block;min-height:420px;overflow:hidden}
+.print{
+  grid-column:2;grid-row:1;position:relative;display:grid;place-items:center;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  min-width:0;min-height:420px;contain:size
+}
 .print,.picture{border-radius:var(--photo-radius)}
+.print>.visual{
+  position:static;display:block;width:auto;height:auto;max-width:100%;max-height:100%;
+  border-radius:var(--photo-radius);box-shadow:0 16px 48px #0002
+}
 [hidden]{display:none!important}
 .strip{max-width:35vw;overflow-x:auto;scrollbar-width:none;padding:5px;margin:-5px}
 .thumb{flex-shrink:0}
@@ -154,8 +162,7 @@ small,.label,.current,.contact em{color:var(--accent)}
 .story h1 em{color:var(--accent)}
 .story .label:before{background:var(--accent);width:50px}
 .story h1{max-width:100%;text-wrap:balance}
-.print,.thumb,.picture{background-color:#ffffff09}
-.print{box-shadow:0 16px 48px #0002}
+.thumb,.picture{background-color:#ffffff09}
 .print,.picture,.thumb{isolation:isolate}
 .strip{max-width:54vw;position:relative;scroll-snap-type:x proximity}
 .strip .thumb{scroll-snap-align:start}
@@ -669,10 +676,11 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 }
 .login-option{display:block;margin:22px auto 0;color:var(--accent)}
 
-/* A galeria e o visualizador preservam toda a área da fotografia. */
-.gallery-photos .picture .visual{
-  inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);
-  object-fit:contain;object-position:center;transform:none;animation:none
+/* Os quadros públicos acompanham a proporção de cada foto. */
+.gallery-photos .picture,.grid>a.tile>.picture{aspect-ratio:auto;background:transparent}
+.gallery-photos .picture>.visual,.grid>a.tile>.picture>.visual{
+  position:static;display:block;width:100%;height:auto;object-fit:contain;
+  object-position:center;transform:none;animation:none
 }
 .gallery-photos .tile:hover .visual{transform:none}
 .gallery-photos .heart{position:static;display:block;margin:8px 0 0 auto}
@@ -683,8 +691,8 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 }
 #viewer #frame{position:static;grid-column:1/-1;grid-row:2;min-width:0;min-height:0}
 #viewer #frame .visual{
-  width:100%;height:100%;max-width:100%;max-height:100%;
-  object-fit:contain;object-position:center;border-radius:0;animation:none
+  width:auto;height:auto;max-width:100%;max-height:100%;
+  object-fit:contain;object-position:center;border-radius:var(--photo-radius);animation:none
 }
 #viewer .close,#viewer .prev,#viewer .next{position:static;width:44px;height:44px;margin:0}
 #viewer .close{grid-column:3;grid-row:1}
@@ -695,6 +703,7 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 /* Recorte da capa no editor do fotógrafo. */
 .photo-crop,.photo-crop-window{position:absolute;inset:0;display:block;overflow:hidden}
 .photo-crop-window .visual{pointer-events:none}
+.print .photo-crop-window{border-radius:var(--photo-radius);box-shadow:0 16px 48px #0002}
 #framing-dialog{
   position:fixed;width:min(920px,calc(100vw - 24px));height:auto;max-height:calc(100dvh - 24px);
   margin:auto;overflow:auto;border:1px solid var(--line);border-radius:20px;background:var(--paper)
@@ -717,10 +726,11 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 .crop-selection{position:absolute;border:2px solid var(--accent);box-shadow:0 0 0 9999px #0009;cursor:move;touch-action:none}
 .crop-handle{position:absolute;right:0;bottom:0;width:28px;height:28px;background:var(--accent);border-radius:8px 0 0 0;cursor:nwse-resize}
 .framing-stage{
-  position:relative;isolation:isolate;overflow:hidden;background:#1b1c22;border-radius:12px;
+  position:relative;isolation:isolate;overflow:hidden;border-radius:12px;
   width:100%;max-width:calc(38dvh * 1.5);aspect-ratio:1.5;margin:10px auto;
 }
 .framing-stage[data-mode=mobile]{max-width:calc(38dvh * 1.08);aspect-ratio:1.08}
+.framing-stage .photo-crop-window{border-radius:12px}
 .framing-stage .visual{pointer-events:none;animation:none}
 .framing-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px 18px}
 .framing-controls label{margin:0}
