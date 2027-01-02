@@ -87,8 +87,6 @@ const db = {
   updateBooking(item,status){
     if(status==='confirmed' && this.busyDates(item.day,item.day).length) throw Error('Data ocupada.')
     item.status=status
-    if(status==='cancelled' && !this.busyDates(item.day,item.day).length)
-      this.createBooking({day:item.day,status:'blocked'})
   },
   unblock:id=>{const i=bookings.findIndex(b=>b.id===id && b.status==='blocked');if(i>=0) bookings.splice(i,1)},
   receipts,

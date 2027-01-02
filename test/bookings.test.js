@@ -100,6 +100,18 @@ test('Cliente cancela somente o próprio pedido pelo link e o fotógrafo recebe 
   assert.equal((await handle(db,{action:'cancelBooking',access:second.access,confirmCancellation:true})).cancelled,true)
 })
 
+test('Cancelar pelo cliente ou fotógrafo libera a data e preserva bloqueios independentes',async()=>{
+  const db=fixture(),first=await handle(db,draft),second=await handle(db,{...draft,day:'2099-12-13'})
+  const [a,b]=db.inbox()
+  a.status='confirmed';b.status='confirmed'
+  db.createBooking({day:'2099-12-14',status:'blocked'})
+  await handle(db,{action:'cancelBooking',access:first.access,confirmCancellation:true})
+  await handle(db,{action:'bookingStatus',id:b.id,status:'cancelled'},'owner')
+  assert.deepEqual((await handle(db,{action:'availability'})).busy,['2099-12-14'])
+  assert.equal(a.status,'cancelled');assert.equal(b.status,'cancelled')
+  await assert.rejects(handle(db,{action:'thread',access:second.access}))
+})
+
 test('Cada link dá acesso somente à conversa do próprio pedido',async()=>{
   const db=fixture()
   const first=await handle(db,draft)

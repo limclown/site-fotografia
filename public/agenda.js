@@ -292,7 +292,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
           const cancel=document.createElement('button')
           cancel.type='button';cancel.className='pill';cancel.textContent='Cancelar pedido'
           cancel.onclick=()=>{
-            if(!confirm('Deseja cancelar este pedido? O link da conversa será encerrado. Se houve pagamento, a devolução seguirá as regras contratadas e os direitos legais aplicáveis.')) return
+            if(!confirm('Deseja cancelar este pedido? A reserva será retirada da agenda e o link da conversa será encerrado. Se houve pagamento, a devolução seguirá as regras contratadas e os direitos legais aplicáveis.')) return
             busy(cancel,async()=>{
               const result=await api('cancelBooking',{...key,confirmCancellation:true})
               render(`<div class="conversation"><h1>Pedido cancelado</h1><p role="status">O acesso à conversa foi encerrado. ${result.emailSent?'O fotógrafo foi avisado.':'O cancelamento está registrado no painel do fotógrafo.'}</p><a class="pill" href="#contato">Voltar à agenda</a></div>`)
@@ -371,7 +371,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
             controls.append(label)
           }
           button.onclick=()=>{
-            if(status==='cancelled' && !confirm('Encerrar o acesso do cliente e manter a data ocupada? Você poderá liberar o dia na agenda.')) return
+            if(status==='cancelled' && !confirm('Cancelar o pedido e encerrar o acesso do cliente? A reserva será retirada da disponibilidade.')) return
             busy(button,async()=>{
               await api('bookingStatus',{id:value,status,quoteId:quote?.id,paymentVerified:verified?.checked===true})
               await refresh()

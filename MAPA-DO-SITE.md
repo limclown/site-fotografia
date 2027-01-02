@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 2485c125fa2827eea983bb982169eac2c2972e51879caa5fb10df4e7438cd7aa -->
+<!-- site-source-sha256: 56066b631ae4645b4169492e5ce7a4a10705db617770fbcb8e27f65b723ab9fe -->
 
 ## Navegação
 
@@ -179,14 +179,14 @@ flowchart TD
   N --> O["Download após autorização e verificação no servidor"]
   A --> I["Selecionar várias datas e bloquear"]
   I --> D
-  F --> J["Liberar dia quando necessário"]
+  F --> J["Data disponível se não houver outra reserva ou bloqueio manual"]
   I --> J
   J --> K["Dia disponível para novos pedidos"]
 ```
 
 O chat do pedido e o painel compartilham o mesmo formulário. A conversa carrega apenas as novidades após a última mensagem recebida. O cliente usa seu link privado e o fotógrafo usa a sessão do painel.
 
-O bloqueio em lote aceita datas de meses diferentes. As abas do fotógrafo separam pedidos ativos, pendentes ou confirmados, dos cancelados. O cliente pode cancelar um pedido pendente ou confirmado pelo link privado, após confirmar a ação. O fotógrafo recebe aviso por e-mail quando o envio está disponível. Pedidos cancelados mantêm o dia ocupado até liberação pelo fotógrafo. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel. Eventuais restituições seguem o contrato e a legislação, com análise manual.
+O bloqueio em lote aceita datas de meses diferentes. As abas do fotógrafo separam pedidos ativos, pendentes ou confirmados, dos cancelados. O cliente pode cancelar um pedido pendente ou confirmado pelo link privado, após confirmar a ação. O fotógrafo recebe aviso por e-mail quando o envio está disponível. O cancelamento libera automaticamente a data, preservando outras reservas confirmadas e bloqueios manuais. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel. Eventuais restituições seguem o contrato e a legislação, com análise manual.
 
 ## Serviços e publicação
 

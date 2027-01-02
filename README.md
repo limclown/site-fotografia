@@ -43,7 +43,7 @@ Configure `RECEIPT_ENCRYPTION_KEY` no servidor com pelo menos 32 bytes aleatóri
 
 As regras de cobertura de eventos e baladas são aceitas ao solicitar a data. O fotógrafo informa o valor na confirmação, com entrada calculada em 30%. O cliente envia o comprovante e o fotógrafo verifica o pagamento antes de confirmar a data. A migração `20270102020000_aceite_regras_agendamento.sql` deve ser aplicada no Supabase antes de publicar esta versão.
 
-Pelo link privado da conversa, o cliente pode cancelar um pedido pendente ou confirmado. O site solicita confirmação, encerra o acesso do cliente e avisa o fotógrafo por e-mail. O dia permanece bloqueado até liberação no painel. Eventuais restituições são avaliadas pelo fotógrafo conforme as regras e a legislação.
+Pelo link privado da conversa, o cliente pode cancelar um pedido pendente ou confirmado. O site solicita confirmação, encerra o acesso do cliente e avisa o fotógrafo por e-mail. O cancelamento libera a data automaticamente, preservando outras reservas e bloqueios manuais. Eventuais restituições são avaliadas pelo fotógrafo conforme as regras e a legislação.
 
 Na agenda do fotógrafo, as abas **Ativos** e **Cancelados** separam os pedidos e mantêm o histórico acessível.
 
@@ -51,7 +51,7 @@ Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem envi
 
 Em **Disponibilidade**, selecione dias em um ou mais meses e confirme o bloqueio em lote. Se um deles já estiver ocupado, o lote inteiro será recusado. O cliente solicita um dia por pedido.
 
-Ao cancelar um pedido, o link do cliente perde o acesso. O fotógrafo pode ler o histórico no painel. A migração `20261231230000_cancelamento_agenda.sql` mantém os dias cancelados ocupados, inclusive nos pedidos futuros já cancelados. **Liberar dia** permite novos pedidos e preserva a conversa arquivada.
+Ao cancelar um pedido, o link do cliente perde o acesso. O fotógrafo pode ler o histórico no painel. A migração `20270102030000_liberar_datas_canceladas.sql` remove o bloqueio automático de cancelamento e libera bloqueios antigos identificados como gerados pelo cancelamento. **Liberar dia** continua disponível para bloqueios manuais.
 
 Na Vercel, configure `ZOHO_SMTP_PASSWORD` como segredo de produção com a senha de aplicativo de `pics@limclown.com.br`. O servidor usa a porta 465 com TLS e o host `smtp.zoho.com`. Se o painel da conta indicar outro servidor, defina `ZOHO_SMTP_HOST` com o host informado pela Zoho. Publique novamente após salvar as variáveis.
 
