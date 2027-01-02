@@ -118,7 +118,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     const [{items},availability]=await Promise.all([api('inbox'),api('availability')])
     if(location.hash!=='#agenda') return
     render(`<div class="row"><div><small>Painel do fotógrafo</small><h1>Agenda</h1></div>
-      <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="pill" id="check-email">Verificar e-mail</button><button class="pill" id="check-receipts">Verificar anexos</button><button class="pill" id="reload-inbox">Atualizar</button></div></div>
+      <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="pill" id="check-email">Verificar e-mail</button><button class="pill" id="reload-inbox">Atualizar</button></div></div>
       <p id="email-result" role="status" hidden></p>
       <div class="booking-layout"><div><h2>Disponibilidade</h2>
       <form id="block-date"><p>Selecione um ou mais dias para bloquear. Toque de novo para desmarcar.</p>
@@ -138,7 +138,6 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       })
     }
     checkService(find('#check-email'),'verifyEmail','Verificando conexão com a Zoho…')
-    checkService(find('#check-receipts'),'verifyReceipts','Testando gravação e leitura de um arquivo de exemplo…')
     const block=find('#block-date')
     const submit=block.querySelector('[type=submit]'),clear=find('#clear-days')
     let days=[]
@@ -164,6 +163,16 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       finally {block.inert=false}
     }
     const requests=find('#requests')
+    const cleanup=document.createElement('button')
+    cleanup.type='button'
+    cleanup.className='pill'
+    cleanup.textContent='Remover testes cancelados de 06 e 07/04/2027'
+    cleanup.onclick=()=>busy(cleanup,async()=>{
+      const result=await api('clearDemoOrders')
+      await inbox()
+      notify(result.count+' pedidos de teste removidos.')
+    })
+    requests.before(cleanup)
     const blocks=items.filter(item=>item.status==='blocked' && item.day>=availability.today)
       .sort((a,b)=>a.day.localeCompare(b.day))
     for(const item of [...blocks,...items.filter(item=>item.status!=='blocked')]){

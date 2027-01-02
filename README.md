@@ -33,7 +33,7 @@ Ao criar uma galeria ou revogar o link, o site envia o código atual e o link pr
 
 O cliente e o fotógrafo podem anexar um PDF, JPG, PNG ou WebP de até 3 MB por envio. Quem tem o link privado pode ler a conversa e baixar os arquivos. Após o cancelamento, só o fotógrafo pode consultar o histórico. Os avisos de resposta por e-mail omitem o documento e o texto do chat.
 
-A API cria o bucket privado `booking-receipts` com a credencial do servidor. Use **Verificar anexos** na agenda para testar a gravação, a leitura e a remoção de um arquivo fictício. Faça backup desse bucket junto com o banco e a chave. No simulador, os arquivos do chat existem apenas em memória.
+A API cria o bucket privado `booking-receipts` com a credencial do servidor. Faça backup desse bucket junto com o banco e a chave. No simulador, os arquivos do chat existem apenas em memória.
 
 O servidor cifra as novas mensagens e os documentos com AES-256-GCM, com chaves derivadas por pedido e finalidade. A compactação sem perdas só é usada se reduzir o tamanho. O SHA-256 fica no registro cifrado para verificar o original antes da entrega. A conversa guarda a sequência de envio e uma referência compacta. Textos que excedem a coluna depois da cifra ficam no mesmo armazenamento privado. Mensagens antigas continuam legíveis no formato anterior.
 

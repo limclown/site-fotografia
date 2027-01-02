@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 34a27eac42cecd51fd0930b755b9a112cf852bf911ffd0593fdbe17b7720c833 -->
+<!-- site-source-sha256: 534fede5a49291834236e01cc9ce2b4ca87b43cc7c40cde8f2fd9ad008857735 -->
 
 ## Navegação
 
@@ -160,6 +160,7 @@ flowchart TD
   E --> F["Histórico legível no painel"]
   D --> G["Responder na conversa"]
   G --> H["Salvar mensagem e avisar cliente por e-mail"]
+  A --> P["Remover os dois pedidos de teste cancelados de abril"]
   G --> L["Mensagem ou comprovante com legenda opcional"]
   L --> M["API valida pedido e protege o arquivo no armazenamento privado"]
   M --> N["Registro cifrado em ordem de envio"]
@@ -171,7 +172,7 @@ flowchart TD
   J --> K["Dia disponível para novos pedidos"]
 ```
 
-O chat do pedido e o painel compartilham o mesmo formulário. A conversa carrega apenas as novidades após a última mensagem recebida. O cliente usa seu link privado e o fotógrafo usa a sessão do painel. A ação Verificar anexos é exclusiva do fotógrafo e usa um arquivo temporário de teste.
+O chat do pedido e o painel compartilham o mesmo formulário. A conversa carrega apenas as novidades após a última mensagem recebida. O cliente usa seu link privado e o fotógrafo usa a sessão do painel.
 
 O bloqueio em lote aceita datas de meses diferentes. Pedidos cancelados mantêm o dia ocupado até liberação pelo fotógrafo. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel.
 
@@ -203,7 +204,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
-| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `verifyReceipts`, `blockDate`, `blockDates`, `bookingStatus` |
+| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `clearDemoOrders`, `blockDate`, `blockDates`, `bookingStatus` |
 
 O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
 

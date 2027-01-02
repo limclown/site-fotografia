@@ -169,13 +169,3 @@ test('Storage exige bucket privado e grava somente o objeto binário pelo servid
   await bucket.remove(target)
   assert.equal(calls[7].method,'DELETE')
 })
-
-test('Só o fotógrafo pode verificar anexos e o teste remove o arquivo temporário',async()=>{
-  const {db,rows,files}=fixture()
-  const client=await book(db)
-  await assert.rejects(handle(db,{action:'verifyReceipts',...client}))
-  const result=await handle(db,{action:'verifyReceipts'},'owner')
-  assert.match(result.notice,/prontos/)
-  assert.equal(rows.length,0)
-  assert.equal(files.size,0)
-})
