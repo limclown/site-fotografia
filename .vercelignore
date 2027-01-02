@@ -1,8 +1,5 @@
 .local
-dev.js
-supabase
 node_modules
-test
 *.cmd
-*.md
+RETOMAR.md
 .env*
