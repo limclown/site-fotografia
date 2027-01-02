@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 3c6a1586a6c7ddfb424e29670646d2216208da84fc109eebaeedd38d012f5599 -->
+<!-- site-source-sha256: 05496e0c86afab902c5db3cd6035163589ee85669d11622c285b6ae1292642b5 -->
 
 ## Navegação
 
@@ -161,7 +161,7 @@ flowchart TD
 
 O calendário utiliza o horário de Brasília. O cliente solicita um dia por pedido. O servidor verifica a disponibilidade novamente. O código da conversa é aleatório e o banco guarda apenas seu resumo criptográfico.
 
-O formulário fica abaixo do calendário e preserva os dados e a data selecionada ao abrir os termos. A leitura e o aceite ficam na página de termos de contratação, acessível pelo formulário e pela conversa. O aceite obrigatório é registrado ao solicitar a data, com versão e horário. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar os termos pela mesma página. Reservas já confirmadas permanecem válidas.
+O formulário fica abaixo do calendário e preserva os dados e a data selecionada ao abrir os termos. Os campos de contato e as seções dos termos ficam lado a lado quando há espaço e se ajustam à largura da tela. A leitura e o aceite ficam na página de termos de contratação, acessível pelo formulário e pela conversa. O aceite obrigatório é registrado ao solicitar a data, com versão e horário. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar os termos pela mesma página. Reservas já confirmadas permanecem válidas.
 
 ## Agenda do fotógrafo e mensagens
 
