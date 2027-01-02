@@ -1,6 +1,9 @@
 import {mountPhotoImage,staticPhotoVariants} from './photo-delivery.js'
 import {processPhoto} from './photo-processing.js'
 import {agendaUI} from './agenda.js'
+import {validCrop,isFullCrop,readCrop} from './photo-framing.js'
+import {mountPhotoCrop,unmountPhotoCrop} from './photo-crop.js'
+import {openFramingEditor} from './framing-editor.js'
 
 const $ = selector => document.querySelector(selector)
 document.addEventListener('contextmenu',event=>event.preventDefault(),{capture:true})
@@ -20,13 +23,23 @@ const tones=new Map(), toneRequests=new WeakMap()
 const connection=navigator.connection||navigator.mozConnection||navigator.webkitConnection
 const imageSettings=()=>({connection,dpr:window.devicePixelRatio||1})
 function mountImages(root=document,force=false) {
-  root.querySelectorAll('img[data-photo]').forEach(img=>mountPhotoImage(img,{...imageSettings(),force}))
+  root.querySelectorAll('img[data-photo]').forEach(img=>mountImage(img,force))
+}
+function mountImage(img,force=false) {
+  mountPhotoImage(img,{...imageSettings(),force})
+  mountPhotoCrop(img)
 }
 new MutationObserver(records=>{
-  for(const record of records) for(const node of record.addedNodes) {
-    if(node.nodeType!==1) continue
-    if(node.matches('img[data-photo]')) mountPhotoImage(node,imageSettings())
-    mountImages(node)
+  for(const record of records) {
+    for(const node of record.removedNodes) if(node.nodeType===1 && !node.isConnected) {
+      if(node.matches('img[data-crop]')) unmountPhotoCrop(node)
+      node.querySelectorAll('img[data-crop]').forEach(unmountPhotoCrop)
+    }
+    for(const node of record.addedNodes) {
+      if(node.nodeType!==1) continue
+      if(node.matches('img[data-photo]')) mountImage(node)
+      mountImages(node)
+    }
   }
 }).observe(document.body,{childList:true,subtree:true})
 connection?.addEventListener?.('change',()=>mountImages(document,true))
@@ -114,7 +127,10 @@ function visual(photo,alt='',view='grid') {
   const src=photo.src||photo.variants?.medium||photo.variants?.small
   if(!src) return '<span class="unavailable">Prévia indisponível</span>'
   const sources={src,variants:photo.variants||staticPhotoVariants(src)}
-  return `<img class="visual" alt="${escapeHtml(photo.alt||alt)}" data-view="${view}" data-photo="${escapeHtml(JSON.stringify(sources))}" loading="${view==='grid'||view==='thumb'?'lazy':'eager'}">`
+  const cropped=view==='framing-preview' || (view==='hero' && validCrop(photo.crop) && !isFullCrop(photo.crop))
+  const crop=cropped?` data-crop="${escapeHtml(JSON.stringify(readCrop(photo.crop)))}"`:''
+  const image=`<img class="visual" alt="${escapeHtml(photo.alt||alt)}" data-view="${view}" data-photo="${escapeHtml(JSON.stringify(sources))}"${crop} loading="${view==='grid'||view==='thumb'||view==='portfolio'?'lazy':'eager'}">`
+  return cropped?`<span class="photo-crop"><span class="photo-crop-window">${image}</span></span>`:image
 }
 function heading(title){
   const words=escapeHtml(title).split(' ')
@@ -193,7 +209,7 @@ function portfolio(){
       $('.tools .action')?.classList.remove('action')
       button.classList.add('action')
       $('.grid').innerHTML=albums.map((a,i)=>category==='Todos'||category===a.category?
-        `<a class="tile" href="${essayLink(a,i)}"><span class="picture">${visual(albumCover(a),a.title)}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('') || '<p>Nenhum ensaio publicado nesta categoria.</p>'
+        `<a class="tile" href="${essayLink(a,i)}"><span class="picture">${visual(albumCover(a),a.title,'portfolio')}</span><h3>${escapeHtml(a.title)}</h3><small>${escapeHtml(a.category)}</small></a>`:'').join('') || '<p>Nenhum ensaio publicado nesta categoria.</p>'
       applyTone($('.grid .picture img'))
     }
   }
@@ -621,7 +637,7 @@ function photoOrderCard(photo,index,portfolio=false) {
   row.innerHTML=`<div class="photo-grip"><button class="drag-photo" type="button" tabindex="-1" draggable="false"><span class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</span>
     <strong>Foto ${pad(index+1)}</strong><span class="grip-label">⠿ Arrastar</span></button></div>
     ${portfolio?`<div><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(photo.alt||'')}"></label></div>`:''}
-    <div class="tools">${portfolio?'<button type="button" class="pill set-cover">Definir capa</button>':'<button type="button" class="pill enlarge">Ampliar</button>'}
+    <div class="tools">${portfolio?'<button type="button" class="pill set-cover">Definir capa</button><button type="button" class="pill frame-photo" aria-haspopup="dialog">Enquadrar</button>':'<button type="button" class="pill enlarge">Ampliar</button>'}
     <button type="button" class="pill up" aria-label="Mover foto para antes" title="Mover para antes"></button>
     <button type="button" class="pill down" aria-label="Mover foto para depois" title="Mover para depois"></button>
     ${portfolio?'<button type="button" class="text remove-photo">Remover</button>':''}</div>`
@@ -896,7 +912,7 @@ function enableDrag(list,rows,row,handle,move) {
     }
 }
 function editPortfolioPage(page,pages,pool) {
-  const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||'',cover:!!p.cover}))}:
+  const draft=page?{...page,photos:page.photos.map(p=>({ref:p.ref,alt:p.alt||'',cover:!!p.cover,...(p.crop?{crop:p.crop}:{})}))}:
     {title:'',category:'',description:'',position:Math.min(9999,Math.max(-1,...pages.map(p=>p.position))+1),hidden:false,photos:[]}
   const byRef=new Map(pool.map(p=>[p.ref,p]))
   for(const item of pages) for(const photo of item.photos) {
@@ -942,7 +958,7 @@ function editPortfolioPage(page,pages,pool) {
       <label>Ordem no portfólio<input name="position" type="number" min="0" max="9999" required value="${draft.position}"></label>
       <label class="inline-check"><input name="hidden" type="checkbox" ${draft.hidden?'checked':''}> Ocultar página do público</label>
       </div>
-      <h2>Fotos da página</h2><p>Arraste uma foto até a posição desejada ou use as setas. Salve a página para publicar a nova ordem.</p>
+      <h2>Fotos da página</h2><p>Arraste uma foto até a posição desejada ou use as setas. Use Enquadrar para escolher a área da capa na página inicial. As outras páginas mostram a foto inteira.</p>
       <label>Enviar fotos do computador<input id="portfolio-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
       <p>JPEG, PNG ou WebP de até 50 MB por foto. Salve a página para publicar as alterações.</p>
       <div id="photo-order-status" role="status"></div>
@@ -957,6 +973,26 @@ function editPortfolioPage(page,pages,pool) {
       if(!photo) continue
       const row=photoOrderCard({...photo,alt:entry.alt},index,true)
       row.querySelector('input').oninput=e=>{entry.alt=e.target.value}
+      const frameButton=row.querySelector('.frame-photo')
+      if(entry.crop && !isFullCrop(entry.crop)) frameButton.textContent='Editar enquadramento'
+      frameButton.onclick=async()=>{
+        frameButton.disabled=true
+        try {
+          if(photo.path && !photo.src && !photo.variants?.medium && !photo.variants?.small) {
+            const result=await api('previewPortfolioPhoto',{ref:photo.ref})
+            Object.assign(photo,result.photos[0])
+          }
+          if(!(photo.src || photo.variants?.medium || photo.variants?.small)) throw Error('Prévia indisponível.')
+          if(!frameButton.isConnected) return
+          openFramingEditor({photo,crop:entry.crop,visual,trigger:frameButton,onApply:crop=>{
+            if(isFullCrop(crop)) delete entry.crop
+            else entry.crop=crop
+            frameButton.textContent=entry.crop?'Editar enquadramento':'Enquadrar'
+            $('#photo-order-status').textContent='Enquadramento aplicado. Salve a página para publicar.'
+          }})
+        } catch(error){notify(error.message)}
+        finally{frameButton.disabled=false}
+      }
       row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(draft.photos.indexOf(entry),1);render()}
       list.append(row)
       if(photo.path && !photo.src && !photo.variants?.medium && !photo.variants?.small) {

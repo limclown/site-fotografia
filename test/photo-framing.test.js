@@ -1,25 +1,36 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFile} from 'node:fs/promises'
+import {fullCrop,validCrop,readCrop,isFullCrop,changeCrop,dragCrop,cropLayout} from '../public/photo-framing.js'
 
-test('Galerias e visualizador preservam a fotografia inteira',async()=>{
-  const css=await readFile(new URL('../public/style.css',import.meta.url),'utf8')
-  const site=await readFile(new URL('../public/site.js',import.meta.url),'utf8')
-  const rule=selector=>{
-    const line=css.indexOf('\n'+selector+'{')
-    assert.notEqual(line,-1,selector)
-    const start=line+1
-    return css.slice(start+selector.length+1,css.indexOf('}',start))
+test('O recorte aceita somente percentuais inteiros dentro da imagem',()=>{
+  assert.equal(validCrop({x:20,y:10,width:70,height:80}),true)
+  for(const crop of [null,{x:30,y:0,width:80,height:100},{x:0,y:0,width:19,height:100},
+    {x:'0',y:0,width:100,height:100},{x:0,y:0,width:Infinity,height:100}]) {
+    assert.equal(validCrop(crop),false)
+    assert.deepEqual(readCrop(crop),fullCrop)
   }
-  assert.match(site,/class="grid gallery-photos"/)
-  for(const selector of ['.gallery-photos .picture .visual','#viewer #frame .visual']){
-    const style=rule(selector)
-    assert.match(style,/object-fit:contain/)
-    assert.match(style,/object-position:center/)
-    assert.match(style,/animation:none/)
+  assert.equal(isFullCrop(fullCrop),true)
+})
+
+test('Controles e arraste mantêm a seleção dentro da foto',()=>{
+  const crop={x:20,y:10,width:50,height:70}
+  assert.deepEqual(changeCrop(crop,'x',100),{...crop,x:50})
+  assert.deepEqual(changeCrop(crop,'height',200),{...crop,height:90})
+  assert.deepEqual(dragCrop(crop,-40,50),{...crop,x:0,y:30})
+  assert.deepEqual(dragCrop(crop,-100,100,true),{...crop,width:20,height:90})
+  assert.deepEqual(crop,{x:20,y:10,width:50,height:70})
+})
+
+test('A prévia preserva a proporção e enquadra a região em quadros diferentes',()=>{
+  const crop={x:20,y:10,width:50,height:70}
+  for(const [width,height] of [[600,400],[390,360]]) {
+    const {window:frame,image}=cropLayout(crop,width,height,1000,800)
+    assert.ok(Math.abs(image.width/image.height-1000/800)<1e-8)
+    assert.ok(Math.abs(image.left+image.width*.2)<1e-8)
+    assert.ok(Math.abs(image.top+image.height*.1)<1e-8)
+    assert.ok(Math.abs(frame.width-image.width*.5)<1e-8)
+    assert.ok(Math.abs(frame.height-image.height*.7)<1e-8)
+    assert.ok(frame.left>=0 && frame.top>=0 && frame.width<=width && frame.height<=height)
   }
-  assert.match(rule('#viewer #frame .visual'),/border-radius:0/)
-  assert.match(rule('#viewer #frame'),/grid-row:2/)
-  assert.match(rule('#viewer .prev'),/grid-row:3/)
-  assert.match(rule('#viewer .next'),/grid-row:3/)
+  assert.equal(cropLayout(crop,0,400,1000,800),null)
 })

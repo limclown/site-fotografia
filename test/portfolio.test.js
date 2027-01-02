@@ -72,6 +72,21 @@ test('Uma capa antiga no meio vira foto 1 sem duplicar ou alterar as demais',()=
   assert.deepEqual(portfolio.pages[0].photos.map(p=>p.ref),expected)
   assert.equal(edit.photos[8].ref,refs[8])
 })
+
+test('O recorte é salvo por página e foto e chega ao catálogo sem alterar outras fotos',()=>{
+  const initial=buildPortfolio(curated,galleries,[],photos)
+  const crop={x:15,y:10,width:70,height:75}
+  const edit=preparePortfolioEdit({...draft,photos:[{...draft.photos[0],crop}]},initial,[])
+  const other=preparePortfolioEdit(draft,initial,[])
+  const pages=buildPortfolio(curated,galleries,[edit,other],photos).pages
+  const publicPages=publicPortfolio(pages)
+  assert.deepEqual(publicPages.find(p=>p.id===edit.page_key).photos[0].crop,crop)
+  assert.equal(publicPages.find(p=>p.id===other.page_key).photos[0].crop,undefined)
+  assert.equal(initial.pool.find(p=>p.ref===draft.photos[0].ref).crop,undefined)
+  assert.throws(()=>preparePortfolioEdit({...draft,photos:[{...draft.photos[0],crop:{...crop,x:80}}]},initial,[]))
+  const full=preparePortfolioEdit({...draft,photos:[{...draft.photos[0],crop:{x:0,y:0,width:100,height:100}}]},initial,[])
+  assert.equal(full.photos[0].crop,undefined)
+})
 test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálogo',async()=>{
   const edits=[]
   const db={curated:()=>curated,all:()=>galleries,portfolioEdits:()=>edits,portfolioAssets:()=>[],

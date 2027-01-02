@@ -75,6 +75,8 @@ As miniaturas aparecem sem nomes ou legendas abaixo das fotos. Os downloads do c
 
 Em **Painel do fotógrafo → Editar páginas do portfólio**, é possível alterar título, categoria, descrição, capa, ordem e visibilidade. O editor também cria páginas com fotos já publicadas. As galerias privadas permanecem independentes.
 
+Use **Enquadrar** em cada foto para selecionar a área exibida na capa do início. O visualizador permite arrastar a seleção, redimensioná-la e conferir a prévia em desktop e celular. Aplique o ajuste e salve a página. O portfólio, as miniaturas, as galerias e a ampliação continuam mostrando a foto inteira. **Restaurar imagem inteira** remove o recorte. O arquivo original permanece intacto.
+
 Em **Editar página → Enviar fotos do computador**, selecione uma ou várias fotos JPEG, PNG ou WebP de até 50 MB cada. Elas entram no editor da página. Use **Salvar página** para publicar. Os arquivos também ficam disponíveis no seletor de fotos do portfólio.
 
 O botão **Excluir página** move qualquer página para a lixeira do portfólio. A página deixa de aparecer no site e pode ser restaurada pelo painel. As fotos e galerias de origem são preservadas.

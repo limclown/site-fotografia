@@ -25,7 +25,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - A referência visual é o perfil [@limclown](https://www.instagram.com/limclown/). A seleção inicial reúne música ao vivo, dança, cenas urbanas de Blumenau e natureza.
 - O fundo é liso e escuro. A interface ajusta seu tom à cor predominante das fotos exibidas. As fotos aparecem em quadros próprios, com miniaturas e imagens ampliadas.
 - A capa, as miniaturas e os quadros do portfólio usam cantos arredondados. Nas galerias, as fotos aparecem inteiras dentro dos quadros. A visualização ampliada preserva todos os cantos da imagem.
-- Na capa, a foto do guitarrista preenche o quadro com recorte proporcional, priorizando as mãos e a guitarra. Nas galerias e na visualização ampliada, a foto aparece inteira, com sua proporção original.
+- A capa mostra a foto inteira por padrão. O fotógrafo pode escolher um recorte para o início no visualizador de enquadramento. O portfólio, as miniaturas, as galerias e a ampliação mostram a foto inteira.
 - Títulos usam fonte serifada. Navegação, controles e legendas usam fonte sem serifa. O destaque violeta acompanha a iluminação colorida de parte do acervo.
 - A capa permite trocar de ensaio pelas setas, pelas miniaturas ou pelo teclado. O portfólio oferece filtros por categoria.
 - O fotógrafo pode arrastar as capas ou usar as setas em Editar páginas do portfólio e publicar com Salvar ordem. Páginas ocultas continuam no painel e as excluídas ficam na lixeira.
@@ -77,6 +77,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - O fotógrafo acessa **Editar páginas do portfólio** no painel. Pode alterar título, categoria, descrição, ordem e visibilidade, criar páginas e escolher fotos já disponíveis no portfólio.
 - O fotógrafo organiza as fotos de cada página arrastando as miniaturas ou usando as setas. Ao definir a capa, ela passa à posição 1 e as demais mantêm sua ordem relativa. A capa escolhida permanece em primeiro lugar até a seleção de outra. Na ausência de escolha, a primeira foto serve de capa. A descrição acessível é usada por leitores de tela. Miniaturas não exibem legendas abaixo.
 - O editor mostra a prévia de cada foto. Quando faltam versões reduzidas, o painel pode usar o original como último recurso, com carregamento sob demanda.
+- Em **Enquadrar**, o fotógrafo seleciona a área da capa, confere a prévia no desktop ou celular e aplica o ajuste. **Salvar página** publica o recorte para aquela foto naquela página. **Restaurar imagem inteira** remove o recorte. Os arquivos originais permanecem intactos.
 - O fotógrafo pode enviar fotos diretamente ao editor de uma página, em JPEG, PNG ou WebP de até 50 MB cada. O original é preservado e as versões de exibição são geradas no envio. A foto só aparece ao público depois que a página é salva e está visível.
 - A edição do portfólio preserva os arquivos e as galerias privadas. Se uma galeria deixar de ser pública, suas fotos deixam de aparecer nas páginas que as referenciam.
 - O fotógrafo pode restaurar a versão original de uma página de origem.
