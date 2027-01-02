@@ -2,7 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import nodemailer from 'nodemailer'
 import {handle} from '../lib/gallery.js'
-import {photographer,website} from '../lib/mail.js'
+import {photographer,website,emailContent} from '../lib/mail.js'
+
+test('O e-mail exibe o título da galeria como texto mesmo com caracteres de HTML',()=>{
+  const title='Show <b>ao vivo</b> & "Retratos"'
+  const {text,html}=emailContent({label:'Galeria',title:'Acesso à galeria',message:title})
+  assert.ok(text.includes(title))
+  assert.ok(html.includes('Show &lt;b&gt;ao vivo&lt;/b&gt; &amp; &quot;Retratos&quot;'))
+  assert.ok(!html.includes(title))
+})
 
 test('Criação, reenvio e renovação usam o código salvo e o destino fixo do fotógrafo',async()=>{
   const sent=[]
@@ -29,6 +37,7 @@ test('Criação, reenvio e renovação usam o código salvo e o destino fixo do 
   for(const [index,code] of [first.code,first.code,second.code].entries()){
     assert.equal(sent[index].to,'pics@limclown.com.br')
     assert.ok(sent[index].text.includes(website+'#galeria/'+code))
+    assert.ok(sent[index].html.includes(website+'#galeria/'+code))
     assert.ok(sent[index].text.includes('Ensaio'))
   }
   db.sendEmail=()=>{throw Error('Falha simulada')}
@@ -72,6 +81,7 @@ test('O servidor entrega o código só ao fotógrafo e só abre a sessão do pro
   assert.deepEqual(await handle(db,input),{requested:true})
   assert.equal(messages[0].to.address,photographer)
   assert.ok(messages[0].text.includes('12345678'))
+  assert.ok(messages[0].html.includes('12345678'))
   allow=false
   await assert.rejects(handle(db,input),/minuto/)
   assert.equal(messages.length,1)
