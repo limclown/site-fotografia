@@ -1034,7 +1034,7 @@ async function route(){
   clientAlbum=null
   const [page,arg]=location.hash.slice(1).split('/')
   document.body.dataset.page=page||'inicio'
-  const activePage=page==='ensaio'?'portfolio':page==='galeria'?'cliente':page||'inicio'
+  const activePage=page==='ensaio'?'portfolio':page==='galeria'?'cliente':page==='termos-de-contratacao'?'contato':page||'inicio'
   for(const link of document.querySelectorAll('header a')) {
     if(link.hash==='#'+activePage) link.setAttribute('aria-current','page')
     else link.removeAttribute('aria-current')
@@ -1055,6 +1055,7 @@ async function route(){
       return
     }
     if(page==='contato') return await agenda.contact()
+    if(page==='termos-de-contratacao') return agenda.terms()
     if(page==='agenda' || page==='pedido' || page==='conversa'){
       if(page==='pedido' && !token) return await admin()
       if(page!=='conversa' && !token){location.hash='painel';return}

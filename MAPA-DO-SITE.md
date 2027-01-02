@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: af1e2f84dcd1706acadedbeed87d9a344ad4c11dd03825aa0b9ee2d96638fbee -->
+<!-- site-source-sha256: 3c6a1586a6c7ddfb424e29670646d2216208da84fc109eebaeedd38d012f5599 -->
 
 ## Navegação
 
@@ -14,6 +14,7 @@ Em todas as telas, inclusive no visualizador e no painel, o site cancela a abert
 | `#portfolio` | Público, páginas e filtros do portfólio |
 | `#ensaio`/identificador | Público, fotos do ensaio; aceita também índices antigos |
 | `#contato` | Público, calendário e pedido de agendamento |
+| `#termos-de-contratacao` | Leitura dos termos e aceite do agendamento ou de pedido pendente |
 | `#conversa`/acesso | Cliente, conversa privada do pedido |
 | `#conversa` | Entrada manual para o link privado |
 | `#cliente` | Entrada do código de uma galeria |
@@ -141,8 +142,9 @@ Fotos iniciais, galerias publicadas e envios do editor compõem o catálogo disp
 flowchart TD
   A["Contato"] --> B["Consultar datas ocupadas"]
   B --> C["Escolher dia disponível"]
-  C --> D["Informar nome e e-mail, telefone opcional e detalhes"]
-    D --> A1["Ler e aceitar todas as regras, incluindo a entrada"]
+  C --> D["Preencher a solicitação abaixo do calendário"]
+    D --> A1["Abrir a página de termos e confirmar o aceite"]
+    A1 --> D
     A1 --> E["Validar dia e salvar pedido pendente com versão e horário do aceite"]
   E --> F["Avisar fotógrafo por e-mail"]
   E --> G["Enviar link privado ao cliente"]
@@ -159,7 +161,7 @@ flowchart TD
 
 O calendário utiliza o horário de Brasília. O cliente solicita um dia por pedido. O servidor verifica a disponibilidade novamente. O código da conversa é aleatório e o banco guarda apenas seu resumo criptográfico.
 
-As regras de eventos e baladas aparecem no formulário e na conversa. O aceite obrigatório é registrado ao solicitar a data, com versão e horário. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar as regras na conversa. Reservas já confirmadas permanecem válidas.
+O formulário fica abaixo do calendário e preserva os dados e a data selecionada ao abrir os termos. A leitura e o aceite ficam na página de termos de contratação, acessível pelo formulário e pela conversa. O aceite obrigatório é registrado ao solicitar a data, com versão e horário. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar os termos pela mesma página. Reservas já confirmadas permanecem válidas.
 
 ## Agenda do fotógrafo e mensagens
 

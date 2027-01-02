@@ -1,16 +1,15 @@
 import {chatMarkup,setupChat} from './chat.js'
 import {contractSections,termsVersion,entryCents,money} from './contract.js'
-const termsMarkup=(open=false)=>`<details class="booking-terms" ${open?'open':''}><summary>Regras de contratação · eventos e baladas</summary>
-  <div>${contractSections.map(([title,text])=>`<h3>${title}</h3><p>${text}</p>`).join('')}</div></details>`
+const termsContent=()=>contractSections.map(([title,text])=>`<div><h2>${title}</h2><p>${text}</p></div>`).join('')
 const displayDay=day=>day.split('-').reverse().join('/')
 const states={pending:'Aguardando confirmação',confirmed:'Confirmado',cancelled:'Cancelado',blocked:'Bloqueado'}
 const formatTime=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
 const pad=n=>String(n).padStart(2,'0')
 
-function calendar(root,{today,busy},onPick,multiple=false) {
+function calendar(root,{today,busy},onPick,multiple=false,selected=[]) {
   const occupied=new Set(busy)
-  let month=new Date(today.slice(0,7)+'-01T12:00Z')
-  const choices=new Set()
+  let month=new Date((selected[0]||today).slice(0,7)+'-01T12:00Z')
+  const choices=new Set(selected)
   function draw(){
     const year=month.getUTCFullYear(),number=month.getUTCMonth()
     const prefix=year+'-'+pad(number+1)
@@ -61,65 +60,143 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     button.disabled=true
     return work().catch(error=>notify(error.message)).finally(()=>{button.disabled=false})
   }
-  let deliveryNotice,inboxTab='active'
+  let deliveryNotice,inboxTab='active',termsContext,returnToForm=false
+  const newDraft=()=>({day:null,fields:{},acceptedVersion:null})
+  let draft=newDraft()
+  const bookingFields=['name','email','phone','details']
   async function contact(){
-    render(`<small>Agenda de fotografia</small><h1>Eventos e <em>baladas</em></h1>
-      <div class="booking-layout">
-        <div>
-          <h2>Escolha uma data</h2><div class="calendar" id="calendar"><p role="status">Consultando a agenda…</p></div>
-          <p>O fotógrafo informará o valor na confirmação. A reserva exige aceite das regras e entrada de 30%, com verificação do pagamento pelo fotógrafo.</p>
-          <p><strong>Em caso de cancelamento pelo contratante, a entrada confirmada não é reembolsável, ressalvados os direitos legais de restituição e a proporcionalidade.</strong></p>
-          <a class="text" href="#conversa">Já tenho um link de atendimento ↗</a>
+    render(`<div class="booking-header"><small>Agenda de fotografia</small><h1>Eventos e <em>baladas</em></h1></div>
+      <div class="booking-flow">
+        <div class="booking-date" aria-labelledby="booking-date-title">
+          <h2 id="booking-date-title">Escolha uma data</h2>
+          <p>Selecione um dia disponível no calendário para preencher a solicitação abaixo.</p>
+          <div class="calendar" id="calendar"><p role="status">Consultando a agenda…</p></div>
         </div>
         <form id="booking-form">
-          <h2>Solicitar agendamento</h2><p id="chosen-day" role="status">Selecione um dia no calendário.</p>
-          <label>Nome<input name="name" required maxlength="80" autocomplete="name"></label>
-          <label>E-mail para receber o link privado<input type="email" name="email" maxlength="160" required autocomplete="email"></label>
-          <label>Telefone ou WhatsApp<input type="tel" name="phone" maxlength="35" autocomplete="tel"></label>
-          <p>O telefone é opcional. Você receberá um aviso por e-mail quando o fotógrafo responder.</p>
-          <label>Sobre o evento<textarea name="details" required maxlength="1000" rows="4" placeholder="Nome do evento, endereço, horários, atrações e necessidades"></textarea></label>
-          ${termsMarkup(true)}
-          <label class="accept-check"><input name="rulesAccepted" type="checkbox" required> <span>Li e aceito todas as regras de contratação, incluindo a condição de entrada de 30% não reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais.</span></label>
-          <p>O fotógrafo informará o valor após a solicitação. O pagamento da entrada confirma a concordância com o valor informado.</p>
-          <button class="action" disabled>Solicitar agendamento</button>
+          <div class="booking-form-heading">
+            <h2>Solicitar agendamento</h2><p id="chosen-day" role="status">Selecione um dia no calendário.</p>
+          </div>
+          <fieldset class="booking-fields"><legend>Seus dados</legend>
+            <div class="booking-inputs">
+              <label>Nome<input name="name" required maxlength="80" autocomplete="name"></label>
+              <label>E-mail<input type="email" name="email" maxlength="160" required autocomplete="email" aria-describedby="booking-email-help"></label>
+              <label>Telefone ou WhatsApp <span class="optional">· opcional</span><input type="tel" name="phone" maxlength="35" autocomplete="tel"></label>
+            </div>
+            <p id="booking-email-help">O link privado da conversa e os avisos de resposta serão enviados por e-mail.</p>
+          </fieldset>
+          <fieldset class="booking-fields"><legend>Informações do evento</legend>
+            <label>Sobre o evento<textarea name="details" required maxlength="1000" rows="4" placeholder="Nome do evento, endereço, horários, atrações e necessidades"></textarea></label>
+          </fieldset>
+          <div class="booking-payment-note"><strong>Como funciona a reserva</strong>
+            <p>O fotógrafo informará o valor após a solicitação. A reserva exige entrada de 30% e verificação do pagamento pelo fotógrafo.</p>
+          </div>
+          <div class="booking-terms-control">
+            <a class="pill" id="booking-terms-link" href="#termos-de-contratacao">Termos de contratação</a>
+            <p id="terms-status" role="status"></p>
+          </div>
+          <button type="submit" class="action" disabled>Solicitar agendamento</button>
         </form>
+        <div class="booking-contact"><a class="text" href="#conversa">Já tenho um link de atendimento ↗</a></div>
       </div><div class="tools contact-links"><a href="mailto:${email}">${email} ↗</a>
       <a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></div>`)
     const form=find('#booking-form'),submit=form.querySelector('button'),root=find('#calendar')
-    let day
+    let availabilityReady=false,submitting=false
+    termsContext={type:'booking',returnHash:'#contato'}
+    for(const field of bookingFields) form.elements[field].value=draft.fields[field]||''
+    const saveFields=()=>{
+      for(const field of bookingFields) draft.fields[field]=form.elements[field].value
+    }
+    form.addEventListener('input',saveFields)
+    find('#booking-terms-link').onclick=()=>{saveFields();termsContext={type:'booking',returnHash:'#contato'}}
+    function updateStatus(){
+      if(!form.isConnected) return
+      find('#chosen-day').textContent=draft.day?'Data escolhida · '+displayDay(draft.day):'Selecione um dia no calendário.'
+      const accepted=draft.acceptedVersion===termsVersion
+      find('#terms-status').textContent=accepted?'Termos aceitos.':'Leia e aceite os termos para enviar a solicitação.'
+      submit.disabled=submitting || !availabilityReady || !draft.day || !accepted
+    }
+    updateStatus()
     async function refresh(){
+      availabilityReady=false
+      updateStatus()
       const data=await api('availability')
+      if(!root.isConnected) return
+      if(draft.day && (draft.day<data.today || data.busy.includes(draft.day))) draft.day=null
+      availabilityReady=true
+      updateStatus()
       calendar(root,data,value=>{
-        day=value
-        find('#chosen-day').textContent='Data escolhida · '+displayDay(day)
-        submit.disabled=false
-      })
+        draft.day=value
+        updateStatus()
+      },false,draft.day?[draft.day]:[])
+    }
+    async function loadCalendar(){
+      try {await refresh()} catch(error){
+        if(!root.isConnected) return
+        root.innerHTML='<button type="button" class="pill">Tentar carregar a agenda novamente</button>'
+        root.querySelector('button').onclick=loadCalendar
+        notify(error.message)
+      }
     }
     form.onsubmit=async event=>{
       event.preventDefault()
-      if(!day || submit.disabled) return
+      if(!draft.day || draft.acceptedVersion!==termsVersion || submit.disabled) return
       const fields=Object.fromEntries(new FormData(form))
-      submit.disabled=true
+      submitting=true
+      updateStatus()
       try {
-        const {access,clientSent}=await api('book',{...fields,day,rulesAccepted:fields.rulesAccepted==='on',
-          nonRefundableAcknowledged:fields.rulesAccepted==='on',termsVersion})
+        const {access,clientSent}=await api('book',{...fields,day:draft.day,rulesAccepted:true,
+          nonRefundableAcknowledged:true,termsVersion})
+        draft=newDraft()
         deliveryNotice={access,clientSent}
         location.hash='conversa/'+access
       } catch(error) {
         notify(error.message)
-        submit.disabled=false
         if(error.message.includes('ocupada')) {
-          day=null;submit.disabled=true
-          find('#chosen-day').textContent='Escolha outra data.'
-          await refresh()
+          draft.day=null
+          updateStatus()
+          await loadCalendar()
         }
-      }
+      } finally {submitting=false;updateStatus()}
     }
-    try {await refresh()} catch(error){
-      root.innerHTML='<button class="pill">Tentar carregar a agenda novamente</button>'
-      root.querySelector('button').onclick=contact
-      notify(error.message)
+    await loadCalendar()
+    if(returnToForm && form.isConnected){
+      returnToForm=false
+      requestAnimationFrame(()=>{if(form.isConnected) form.scrollIntoView({block:'start'})})
     }
+  }
+
+  function terms(){
+    const context=termsContext||{type:'read',returnHash:'#contato'}
+    if(context.type==='booking') returnToForm=true
+    const accepting=context.type==='booking' || context.type==='existing'
+    render(`<div class="booking-terms-page">
+      <a class="text" href="${escapeHtml(context.returnHash)}">← ${context.type==='existing'||context.type==='read'&&context.returnHash!=='#contato'?'Voltar ao pedido':'Voltar ao agendamento'}</a>
+      <small>Eventos e baladas</small><h1>Termos de <em>contratação</em></h1>
+      <p>Leia as condições da cobertura antes de confirmar seu aceite.</p>
+      <div class="terms-sections">${termsContent()}</div>
+      ${accepting?`<form id="terms-accept">
+        <label class="accept-check"><input type="checkbox" name="accepted" required>
+          <span>Li e aceito os termos de contratação, incluindo a condição de que a entrada confirmada de 30% não é reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e a proporcionalidade.</span>
+        </label>
+        <button class="action" type="submit" disabled>Aceitar termos e voltar</button>
+        ${context.type==='booking' && draft.acceptedVersion===termsVersion?'<button type="button" class="pill" id="remove-acceptance">Retirar aceite</button>':''}
+      </form>`:''}
+    </div>`)
+    if(!accepting) return
+    const form=find('#terms-accept'),check=form.elements.accepted,submit=form.querySelector('[type=submit]')
+    check.onchange=()=>{submit.disabled=!check.checked}
+    form.onsubmit=async event=>{
+      event.preventDefault()
+      if(!check.checked) return
+      submit.disabled=true
+      try {
+        if(context.type==='booking') draft.acceptedVersion=termsVersion
+        else await api('acceptRules',{...context.key,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true})
+        location.hash=context.returnHash
+      } catch(error){notify(error.message);submit.disabled=false}
+    }
+    const remove=find('#remove-acceptance')
+    if(remove) remove.onclick=()=>{draft.acceptedVersion=null;location.hash=context.returnHash}
   }
 
   async function inbox(){
@@ -254,10 +331,15 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       <details class="booking-summary"><summary>Sobre o evento</summary><p class="details">${escapeHtml(item.details)}</p></details>
       ${owner?`<p>${[item.phone,item.email].filter(Boolean).map(escapeHtml).join(' · ')}</p><div class="tools" id="booking-controls"></div>`:
         '<details class="private-link"><summary>Guardar link da conversa</summary><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Quem tiver este link poderá ler as mensagens e baixar os comprovantes. Guarde-o em segurança.</p></details><div id="client-cancel"></div>'}
-      <div class="quote-panel" id="quote-panel"></div>${termsMarkup()}
+      <div class="quote-panel" id="quote-panel"></div>
+      <a class="pill" id="thread-terms" href="#termos-de-contratacao">Termos de contratação</a>
       <div class="row"><h2>Mensagens</h2><button class="pill" id="update-thread">Atualizar</button></div>
       ${chatMarkup}</div>`)
     const panel=find('.conversation'),form=find('#reply')
+    let termsNeedAcceptance=!owner && item.status==='pending' && (!item.rulesAcceptedAt || item.rulesVersion!==termsVersion)
+    find('#thread-terms').onclick=()=>{
+      termsContext={type:termsNeedAcceptance?'existing':'read',returnHash:hash,key}
+    }
     if(!owner){
       const link=find('.private-link input')
       link.value=location.href
@@ -280,6 +362,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     let previousState
     function show({booking,messages}){
       chat.append(messages)
+      termsNeedAcceptance=!owner && booking.status==='pending' && (!booking.rulesAcceptedAt || booking.rulesVersion!==termsVersion)
       const state=JSON.stringify([booking.status,booking.quote,booking.rulesAcceptedAt,booking.rulesVersion,booking.entryVerifiedAt])
       if(previousState===state) return
       previousState=state
@@ -333,17 +416,10 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         }
         quotePanel.append(open,edit)
       }
-      if(!owner && booking.status==='pending' && (!booking.rulesAcceptedAt || booking.rulesVersion!==termsVersion)){
-        const accept=document.createElement('form')
-        accept.innerHTML=termsMarkup(true)+'<label class="accept-check"><input type="checkbox" required> <span>Li e aceito todas as regras, incluindo a condição de entrada de 30% não reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais.</span></label><button class="action">Aceitar regras</button>'
-        accept.onsubmit=e=>{
-          e.preventDefault()
-          busy(accept.querySelector('button'),async()=>{
-            await api('acceptRules',{...key,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true})
-            await refresh()
-          })
-        }
-        quotePanel.append(accept)
+      if(termsNeedAcceptance){
+        const notice=document.createElement('p')
+        notice.textContent='Leia e aceite os termos de contratação para continuar com este pedido.'
+        quotePanel.append(notice)
       }
       if(!owner && booking.status==='pending' && quote && booking.rulesAcceptedAt){
         const notice=document.createElement('p')
@@ -401,5 +477,5 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       try {await refresh()} catch { /* Uma oscilação de rede não encerra as próximas consultas. */ }
     },15000)
   }
-  return {contact,inbox,thread}
+  return {contact,terms,inbox,thread}
 }
