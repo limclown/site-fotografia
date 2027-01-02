@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: ad71e0c958b18ecd2be2642e96e1301118dcddd6856ac431bec40a4848e650fa -->
+<!-- site-source-sha256: 6d6158b528f683fbecdec0013278d8bc3b0b6a917e674c3471885eae2682314e -->
 
 ## Navegação
 
@@ -163,7 +163,7 @@ flowchart TD
 
 O calendário utiliza o horário de Brasília. O cliente solicita um dia por pedido. O servidor verifica a disponibilidade novamente. O código da conversa é aleatório e o banco guarda apenas seu resumo criptográfico.
 
-O calendário e o formulário ficam lado a lado em telas maiores e empilhados em telas menores. O formulário preserva os dados e a data selecionada ao abrir os termos. Os campos de contato e as seções dos termos se ajustam à largura da tela. A leitura fica na página de termos de contratação. O cliente marca a caixa de aceite no formulário. O servidor emite um recibo protegido com horário, versão, IP recebido, navegador, sistema, dispositivo e informações de idioma e fuso disponíveis. Ao enviar o pedido, o servidor vincula a evidência ao registro. O fotógrafo pode consultar os dados no pedido. Informações do navegador podem ser alteradas pelo cliente. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar os termos pela página de termos. Reservas já confirmadas permanecem válidas.
+A agenda aproveita a largura disponível da tela, com as margens do cabeçalho. O calendário e o formulário ficam lado a lado em telas maiores e empilhados em telas menores. O formulário preserva os dados e a data selecionada ao abrir os termos. Os campos de contato e as seções dos termos se ajustam à largura da tela. A leitura fica na página de termos de contratação. O cliente marca a caixa de aceite no formulário. O servidor emite um recibo protegido com horário, versão, IP recebido, navegador, sistema, dispositivo e informações de idioma e fuso disponíveis. Ao enviar o pedido, o servidor vincula a evidência ao registro. O fotógrafo pode consultar os dados no pedido. Informações do navegador podem ser alteradas pelo cliente. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar os termos pela página de termos. Reservas já confirmadas permanecem válidas.
 
 ## Agenda do fotógrafo e mensagens
 

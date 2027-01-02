@@ -59,8 +59,8 @@ function calendar(root,{today,busy},onPick,multiple=false,selected=[]) {
 
 export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
   const find=selector=>app.querySelector(selector)
-  function render(markup){
-    app.innerHTML='<section class="agenda">'+markup+'</section>'+footer
+  function render(markup,className=''){
+    app.innerHTML='<section class="agenda'+(className?' '+className:'')+'">'+markup+'</section>'+footer
   }
   function busy(button,work){
     button.disabled=true
@@ -109,7 +109,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         </form>
         <div class="booking-contact"><a class="text" href="#conversa">Já tenho um link de atendimento ↗</a></div>
       </div><div class="tools contact-links"><a href="mailto:${email}">${email} ↗</a>
-      <a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></div>`)
+      <a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></div>`,'booking-page')
     const form=find('#booking-form'),submit=form.querySelector('button'),root=find('#calendar')
     const check=find('#booking-accept')
     let availabilityReady=false,submitting=false

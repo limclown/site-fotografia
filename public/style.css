@@ -487,6 +487,14 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
   .booking-inputs label:last-child,.booking-contact{grid-column:1/-1}
   .booking-contact{margin:0}
 }
+.agenda.booking-page{width:100%;max-width:none}
+.booking-page .booking-header,.booking-page .booking-flow{width:100%;max-width:none;margin-inline:0}
+.booking-page .booking-payment-note p,.booking-page .booking-terms-control,.booking-page .booking-fields p{max-width:78ch}
+@media(min-width:1500px){
+  .booking-page .booking-inputs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .booking-page .booking-inputs label:last-child{grid-column:auto}
+  .booking-page .booking-date .days button{min-height:clamp(48px,3.2vw,68px)}
+}
 .agenda #block-date{margin:0 0 16px}
 #block-date .calendar{border:0;background:transparent;padding:0;max-width:none}
 #block-date p{font-size:14px}
