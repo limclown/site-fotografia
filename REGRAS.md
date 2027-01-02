@@ -2,6 +2,11 @@
 
 Este documento registra as decisões e regras usadas para criar o site pessoal de fotografia Limclown.
 
+## Publicação e rollback
+
+- O usuário autoriza o deploy das alterações deste projeto sem nova solicitação de permissão. Após revisar o mapa e passar pelas verificações e testes, publique pela branch `main` e confira a versão no domínio do Limclown.
+- Preserve os deployments anteriores na Vercel para permitir rollback. O usuário informará quando quiser um rollback. Não reverta uma publicação por iniciativa própria.
+
 ## Manutenção do mapa
 
 - A cada alteração no site, revise o arquivo local `MAPA-DO-SITE.md`, incluindo os fluxogramas, rotas e ações afetados. O mapa permanece fora do Git e da publicação.
@@ -70,7 +75,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 ## Edição do portfólio
 
 - O fotógrafo acessa **Editar páginas do portfólio** no painel. Pode alterar título, categoria, descrição, ordem e visibilidade, criar páginas e escolher fotos já disponíveis no portfólio.
-- O fotógrafo organiza as fotos de cada página arrastando as miniaturas ou usando as setas. Pode definir a capa sem alterar a ordem. Na ausência de escolha, a primeira foto serve de capa. A descrição acessível é usada por leitores de tela. Miniaturas não exibem legendas abaixo.
+- O fotógrafo organiza as fotos de cada página arrastando as miniaturas ou usando as setas. Ao definir a capa, ela passa à posição 1 e as demais mantêm sua ordem relativa. A capa escolhida permanece em primeiro lugar até a seleção de outra. Na ausência de escolha, a primeira foto serve de capa. A descrição acessível é usada por leitores de tela. Miniaturas não exibem legendas abaixo.
 - O editor mostra a prévia de cada foto. Quando faltam versões reduzidas, o painel pode usar o original como último recurso, com carregamento sob demanda.
 - O fotógrafo pode enviar fotos diretamente ao editor de uma página, em JPEG, PNG ou WebP de até 50 MB cada. O original é preservado e as versões de exibição são geradas no envio. A foto só aparece ao público depois que a página é salva e está visível.
 - A edição do portfólio preserva os arquivos e as galerias privadas. Se uma galeria deixar de ser pública, suas fotos deixam de aparecer nas páginas que as referenciam.

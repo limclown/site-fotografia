@@ -759,7 +759,7 @@ async function deletePortfolioPage(page) {
   try{await api('deletePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página movida para a lixeira.')}
   catch(error){notify(error.message)}
 }
-function enablePhotoSorting(list,photos,render) {
+function enablePhotoSorting(list,photos,render,normalizeTarget) {
   const status=$('#photo-order-status')
   return enableSorting(list,photos,'.drag-photo',(rows,to)=>{
     rows.forEach((row,index)=>{
@@ -769,17 +769,22 @@ function enablePhotoSorting(list,photos,render) {
     })
     if(to!==undefined) status.textContent='Foto movida para a posição '+(to+1)+'.'
     render(rows,to)
-  })
+  },normalizeTarget)
 }
 function enablePortfolioPhotoSorting(list,photos) {
   const status=$('#photo-order-status')
-  const rows=enablePhotoSorting(list,photos,updateCover)
+  const normalizeTarget=(from,to)=>{
+    const cover=photos.findIndex(photo=>photo.cover)
+    return cover<0?to:from===cover?0:Math.max(1,to)
+  }
+  const {rows,move}=enablePhotoSorting(list,photos,updateCover,normalizeTarget)
   for(const row of rows) {
     row.querySelector('.set-cover').onclick=()=>{
       const index=rows.indexOf(row)
       for(const [i,photo] of photos.entries()) photo.cover=i===index
+      move(row,0)
       updateCover(rows)
-      status.textContent='Foto '+(index+1)+' definida como capa.'
+      status.textContent='Capa definida como foto 01.'
     }
   }
   function updateCover(rows) {
@@ -790,10 +795,14 @@ function enablePortfolioPhotoSorting(list,photos) {
       button.textContent=selected?'★ Capa':'Definir capa'
       button.setAttribute('aria-pressed',String(selected))
       row.classList.toggle('is-cover',selected)
+      if(cover===0) {
+        row.querySelector('.up').disabled=index<=1
+        row.querySelector('.down').disabled=index===0 || index===rows.length-1
+      }
     })
   }
 }
-function enableSorting(list,items,handleSelector,renderOrder) {
+function enableSorting(list,items,handleSelector,renderOrder,normalizeTarget=(_,to)=>to) {
   const rows=Array.from(list.children)
   function updateRows(to) {
     rows.forEach((row,index)=>{
@@ -804,6 +813,7 @@ function enableSorting(list,items,handleSelector,renderOrder) {
   }
   function move(row,to) {
     const from=rows.indexOf(row)
+    to=normalizeTarget(from,to)
     if(from===to || to<0 || to>=rows.length || list.inert) return
     list.insertBefore(row,from<to?rows[to].nextSibling:rows[to])
     rows.splice(from,1)
@@ -825,7 +835,7 @@ function enableSorting(list,items,handleSelector,renderOrder) {
     enableDrag(list,rows,row,handle,move)
   }
   updateRows()
-  return rows
+  return {rows,move}
 }
 function enableDrag(list,rows,row,handle,move) {
     handle.ondragstart=event=>event.preventDefault()

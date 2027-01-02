@@ -40,7 +40,7 @@ test('Editor ordena, oculta e reutiliza somente fotos publicadas',()=>{
   assert.throws(()=>preparePortfolioEdit({...draft,photos:[{ref:'privada/segredo.jpeg',alt:''}]},initial,[]))
   assert.throws(()=>preparePortfolioEdit({...draft,photos:[...draft.photos,...draft.photos]},initial,[]))
 })
-test('A capa acompanha a foto escolhida e não altera a sequência pública',()=>{
+test('A capa escolhida aparece primeiro e as demais mantêm a sequência',()=>{
   const initial=buildPortfolio(curated,galleries,[],photos)
   const first={ref:curated[0].photos[0].src,alt:'Palco'}
   const cover={...draft.photos[0],cover:true}
@@ -50,12 +50,27 @@ test('A capa acompanha a foto escolhida e não altera a sequência pública',()=
     return publicPortfolio(updated.pages).find(p=>p.id===edit.page_key)
   }
   const album=publish([first,cover])
-  assert.equal(album.coverIndex,1)
-  assert.equal(album.photos[0].src,first.ref)
-  assert.equal(album.photos[album.coverIndex].path,cover.ref)
+  assert.equal(album.coverIndex,0)
+  assert.equal(album.photos[0].path,cover.ref)
+  assert.equal(album.photos[1].src,first.ref)
   assert.equal(publish([cover,first]).coverIndex,0)
   assert.equal(publish([first]).coverIndex,0)
   assert.throws(()=>publish([{...first,cover:true},cover]))
+})
+
+test('Uma capa antiga no meio vira foto 1 sem duplicar ou alterar as demais',()=>{
+  const curated=[{slug:'ensaio',title:'Ensaio',category:'Retratos',photos:
+    Array.from({length:10},(_,i)=>({src:'fotos/'+i+'.jpg'}))}]
+  const refs=curated[0].photos.map(p=>p.src)
+  const edit={page_key:'curated:ensaio',title:'Ensaio',category:'Retratos',position:0,hidden:false,
+    photos:refs.map((ref,i)=>({ref,alt:'',...(i===8?{cover:true}:{})}))}
+  const portfolio=buildPortfolio(curated,[],[edit],g=>g.photos)
+  const album=publicPortfolio(portfolio.pages)[0]
+  const expected=[refs[8],...refs.slice(0,8),refs[9]]
+  assert.equal(album.coverIndex,0)
+  assert.deepEqual(album.photos.map(p=>p.src),expected)
+  assert.deepEqual(portfolio.pages[0].photos.map(p=>p.ref),expected)
+  assert.equal(edit.photos[8].ref,refs[8])
 })
 test('Somente o fotógrafo edita as páginas e as alterações chegam ao catálogo',async()=>{
   const edits=[]
