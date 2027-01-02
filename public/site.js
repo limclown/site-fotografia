@@ -372,6 +372,7 @@ async function optimizeGallery(item,button) {
 function ownerLogin(){
   const emailField='<label>E-mail<input name="email" type="email" autocomplete="username" required></label>'
   const finish=async session=>{
+    if(!session?.token) return notify('Solicitação recebida com sucesso.')
     token=session.token
     sessionStorage.setItem('owner',token)
     if(location.hash.startsWith('#pedido/')) return route()
@@ -379,26 +380,33 @@ function ownerLogin(){
   }
   form('Painel',local?'Demonstração local com acesso direto.':'Acesso do fotógrafo',
     local?'':emailField+'<label>Senha<input name="password" type="password" autocomplete="current-password" required></label>',
-    'Entrar',async data=>finish(await api('login',data)),'')
+    'Entrar',async data=>{
+      const result=await api('login',data).catch(()=>({requested:true}))
+      await finish(result)
+    },'')
   if(local) return
   const loginForm=$('form')
+  loginForm.noValidate=true
   const send=document.createElement('button')
   send.type='button'
   send.className='text login-option'
   send.textContent='Receber código por e-mail'
   loginForm.append(send)
   send.onclick=async()=>{
-    const address=loginForm.elements.email
-    if(!address.reportValidity()) return
-    const email=address.value.trim()
+    const email=loginForm.elements.email.value.trim()
     loginForm.inert=true
     send.textContent='Solicitando código…'
     try {
-      await api('requestLoginCode',{email})
+      await api('requestLoginCode',{email}).catch(()=>({requested:true}))
       if(!loginForm.isConnected) return
+      notify('Solicitação recebida com sucesso.')
       form('Código de acesso','Se o endereço for o do fotógrafo, você receberá um código de uso único.',
         '<label>Código<input name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>',
-        'Verificar código',async({otp})=>finish(await api('verifyLoginCode',{email,otp})),'')
+        'Verificar código',async({otp})=>{
+          const result=await api('verifyLoginCode',{email,otp}).catch(()=>({requested:true}))
+          await finish(result)
+        },'')
+      $('form').noValidate=true
       const back=document.createElement('button')
       back.type='button'
       back.className='text login-option'

@@ -48,15 +48,18 @@ test('Criação, reenvio e renovação usam o código salvo e o destino fixo do 
   assert.notEqual(renewed.code,second.code)
 })
 
-test('O servidor entrega o código só ao fotógrafo e só abre a sessão do proprietário',async t=>{
+test('Acesso recusado recebe confirmação uniforme e avisa somente o fotógrafo',async t=>{
   Object.assign(process.env,{SUPABASE_URL:'https://example.invalid',SUPABASE_SECRET_KEY:'mock',
     OWNER_ID:'owner',ZOHO_SMTP_PASSWORD:'mock'})
   const {db}=await import('../lib/supabase.js')
-  const messages=[],calls=[]
+  const messages=[],calls=[],events=[]
   const account={id:'owner',email:photographer,email_confirmed_at:'2026-01-01'}
-  let allow=true,sessionId='owner'
+  let allow=true,alert=true,sessionId='owner',authDenied=false,mailFailed=false
   t.mock.method(nodemailer,'createTransport',()=>({
-    sendMail:async mail=>{messages.push(mail);return {accepted:[photographer]}}
+    sendMail:async mail=>{
+      if(mailFailed) throw Error('SMTP indisponível')
+      messages.push(mail);return {accepted:[photographer]}
+    }
   }))
   t.mock.method(globalThis,'fetch',async(url,options)=>{
     const path=new URL(url).pathname
@@ -64,33 +67,61 @@ test('O servidor entrega o código só ao fotógrafo e só abre a sessão do pro
     const body=options.body && JSON.parse(options.body)
     if(path==='/auth/v1/admin/users/owner') return Response.json(account)
     if(path==='/rest/v1/rpc/reserve_photo_login') return Response.json(allow)
+    if(path==='/rest/v1/rpc/record_photo_login_event'){
+      events.push(body)
+      return Response.json(body.outcome==='denied' && alert)
+    }
     if(path==='/auth/v1/admin/generate_link'){
       assert.deepEqual(body,{type:'magiclink',email:photographer})
       return Response.json({...account,email_otp:'12345678'})
     }
+    if(path==='/auth/v1/token'){
+      assert.deepEqual(body,{email:photographer,password:'secret'})
+      return authDenied?Response.json({},{status:400}):Response.json({user:{id:sessionId},access_token:'mock-session'})
+    }
     assert.equal(path,'/auth/v1/verify')
     assert.deepEqual(body,{type:'email',token:'12345678',email:photographer})
+    if(authDenied) return Response.json({},{status:403})
     return Response.json({user:{id:sessionId},access_token:'mock-session'})
   })
   const input={action:'requestLoginCode',email:photographer,to:'extra@example.org'}
-  await handle(db,{...input,email:'outro@example.org'})
-  assert.equal(calls.length,0)
+  assert.deepEqual(await handle(db,{...input,email:'outro@example.org'}),{requested:true})
+  assert.deepEqual(events[0],{attempted_email:'outro@example.org',kind:'code_request',outcome:'denied'})
+  assert.equal(messages[0].to.address,photographer)
+  assert.ok(messages[0].text.includes('outro@example.org'))
+  assert.ok(!messages[0].text.includes('extra@example.org'))
+  assert.deepEqual(calls,['/rest/v1/rpc/record_photo_login_event'])
+  alert=false
   account.email_confirmed_at=null
-  await assert.rejects(handle(db,input),/cadastro/)
-  assert.equal(messages.length,0)
+  assert.deepEqual(await handle(db,input),{requested:true})
+  assert.equal(events.at(-1).outcome,'account_mismatch')
+  assert.equal(messages.length,1)
   account.email_confirmed_at='2026-01-01'
   assert.deepEqual(await handle(db,input),{requested:true})
-  assert.equal(messages[0].to.address,photographer)
-  assert.ok(messages[0].text.includes('12345678'))
-  assert.ok(messages[0].html.includes('12345678'))
+  assert.equal(messages[1].to.address,photographer)
+  assert.ok(messages[1].text.includes('12345678'))
+  assert.ok(messages[1].html.includes('12345678'))
   allow=false
-  await assert.rejects(handle(db,input),/minuto/)
-  assert.equal(messages.length,1)
+  assert.deepEqual(await handle(db,input),{requested:true})
+  assert.equal(events.at(-1).outcome,'rate_limited')
+  assert.equal(messages.length,2)
   const verify={action:'verifyLoginCode',email:photographer,otp:'12345678'}
-  await assert.rejects(handle(db,{...verify,otp:'123'}))
-  await assert.rejects(handle(db,{...verify,email:'outro@example.org'}))
+  assert.deepEqual(await handle(db,{...verify,otp:'123'}),{requested:true})
+  assert.deepEqual(await handle(db,{...verify,email:'outro@example.org'}),{requested:true})
+  assert.deepEqual(await handle(db,{action:'login',email:'outro@example.org',password:'secret'}),{requested:true})
+  authDenied=true
+  assert.deepEqual(await handle(db,{action:'login',email:photographer,password:'secret'}),{requested:true})
+  assert.deepEqual(await handle(db,verify),{requested:true})
+  assert.equal(events.at(-1).outcome,'denied')
+  assert.ok(!JSON.stringify(events).includes('secret'))
+  assert.ok(!JSON.stringify(events).includes('12345678'))
+  alert=true;mailFailed=true
+  assert.deepEqual(await handle(db,{...input,email:'<x>@example.org'}),{requested:true})
+  assert.equal(events.at(-1).outcome,'notification_failed')
+  authDenied=false
   sessionId='visitor'
-  await assert.rejects(handle(db,verify),/negado/)
+  assert.deepEqual(await handle(db,verify),{requested:true})
   sessionId='owner'
   assert.deepEqual(await handle(db,verify),{token:'mock-session'})
+  assert.deepEqual(await handle(db,{action:'login',email:photographer,password:'secret'}),{token:'mock-session'})
 })

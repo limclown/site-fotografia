@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 56066b631ae4645b4169492e5ce7a4a10705db617770fbcb8e27f65b723ab9fe -->
+<!-- site-source-sha256: af1e2f84dcd1706acadedbeed87d9a344ad4c11dd03825aa0b9ee2d96638fbee -->
 
 ## Navegação
 
@@ -50,18 +50,20 @@ flowchart TD
   A["Abrir painel"] --> B{"Sessão válida?"}
   B -->|Sim| C["Gestão do fotógrafo"]
   B -->|Não| D{"Forma de acesso"}
-  D -->|Senha| E["Autenticar no Supabase"]
-  D -->|Código por e-mail| F["Validar endereço do fotógrafo"]
-  F --> G["Solicitar código ao Supabase e enviar pela Zoho"]
+  D -->|Senha| E["Validar acesso ao proprietário"]
+  D -->|Código por e-mail| F["Verificar endereço do fotógrafo"]
+  F -->|Autorizado| G["Solicitar código ao Supabase e enviar pela Zoho"]
+  F -->|Recusado| K["Registrar tentativa e avisar o fotógrafo"]
   G --> H["Informar código recebido"]
   H --> I["Validar código no Supabase"]
   E --> J["Validar proprietário"]
   I --> J
   J -->|Autorizado| C
-  J -->|Recusado| D
+  J -->|Recusado| K
+  K --> D
 ```
 
-O código de login é enviado ao endereço do fotógrafo. O pedido tem limite de um por minuto. A verificação de e-mail do painel testa a autenticação SMTP sem enviar mensagem.
+O código de login é enviado ao endereço do fotógrafo, com limite de um por minuto. Pedidos de acesso recusados recebem uma confirmação pública uniforme. Somente uma sessão válida do proprietário abre o painel. As recusas e falhas operacionais são registradas no banco sem senhas ou códigos. O fotógrafo recebe avisos de recusas no endereço cadastrado, limitados a um a cada cinco minutos. A verificação de e-mail do painel testa a autenticação SMTP sem enviar mensagem.
 
 Os e-mails de acesso, galeria, agendamento e resposta usam o modelo de `lib/email-layout.js`. Cada envio inclui HTML e texto simples. O cabeçalho usa a marca em texto. As mensagens exibem a data, o código ou o botão de acesso em HTML, sem fotos nem imagens externas. O fotógrafo acessa o pedido no painel e o cliente recebe o link privado da conversa. O aviso de resposta orienta o cliente a abrir o primeiro e-mail.
 
