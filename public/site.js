@@ -94,6 +94,7 @@ function notify(message) {
 }
 let pendingRequests=0
 async function api(action,data={}) {
+  if(action==='thread' && data.after) return requestGallery(action,data)
   if(++pendingRequests===1) app.setAttribute('aria-busy','true')
   try {
     return await requestGallery(action,data)
@@ -102,7 +103,7 @@ async function api(action,data={}) {
   }
 }
 async function requestGallery(action,data) {
-  const result=await fetch('/api/gallery',{method:'POST',headers:{
+  const result=await fetch('/api/gallery',{method:'POST',cache:'no-store',headers:{
     'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})
   },body:JSON.stringify({action,...data})})
   const response=await result.json().catch(()=>null)

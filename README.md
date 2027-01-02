@@ -29,6 +29,16 @@ O painel oferece acesso por senha ou por código de uso único. Após digitar o 
 
 Ao criar uma galeria ou revogar o link, o site envia o código atual e o link privado para **pics@limclown.com.br**. **Reenviar código para mim** repete o envio preservando o link. Se a Zoho falhar, a galeria fica salva e o painel permite copiar o link. Os códigos de autenticação da conta Zoho são administrados pela própria Zoho.
 
+## Conversa e comprovantes
+
+O cliente e o fotógrafo podem anexar um PDF, JPG, PNG ou WebP de até 3 MB por envio. Quem tem o link privado pode ler a conversa e baixar os arquivos. Após o cancelamento, só o fotógrafo pode consultar o histórico. Os avisos de resposta por e-mail omitem o documento e o texto do chat.
+
+A API cria o bucket privado `booking-receipts` com a credencial do servidor. Use **Verificar anexos** na agenda para testar a gravação, a leitura e a remoção de um arquivo fictício. Faça backup desse bucket junto com o banco e a chave. No simulador, os arquivos do chat existem apenas em memória.
+
+O servidor cifra as novas mensagens e os documentos com AES-256-GCM, com chaves derivadas por pedido e finalidade. A compactação sem perdas só é usada se reduzir o tamanho. O SHA-256 fica no registro cifrado para verificar o original antes da entrega. A conversa guarda a sequência de envio e uma referência compacta. Textos que excedem a coluna depois da cifra ficam no mesmo armazenamento privado. Mensagens antigas continuam legíveis no formato anterior.
+
+Configure `RECEIPT_ENCRYPTION_KEY` no servidor com pelo menos 32 bytes aleatórios codificados em base64 e guarde uma cópia segura. Na ausência dessa variável, a chave secreta do Supabase é usada como origem. Preserve a origem usada na primeira gravação. Antes de trocar a credencial do Supabase nessa configuração, fixe o valor anterior em `RECEIPT_ENCRYPTION_KEY`. Mudar a origem exige migrar os registros e arquivos existentes.
+
 ## Avisos da agenda
 
 Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem enviar mensagens. Para confirmar a entrega, confira o recebimento dos avisos em um agendamento autorizado.

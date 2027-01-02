@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 4532a3ead7c3600d3cb0198bbd9b223f171bfa06f7d2ba7f761531238a6485b7 -->
+<!-- site-source-sha256: 34a27eac42cecd51fd0930b755b9a112cf852bf911ffd0593fdbe17b7720c833 -->
 
 ## Navegação
 
@@ -160,12 +160,18 @@ flowchart TD
   E --> F["Histórico legível no painel"]
   D --> G["Responder na conversa"]
   G --> H["Salvar mensagem e avisar cliente por e-mail"]
+  G --> L["Mensagem ou comprovante com legenda opcional"]
+  L --> M["API valida pedido e protege o arquivo no armazenamento privado"]
+  M --> N["Registro cifrado em ordem de envio"]
+  N --> O["Download após autorização e verificação no servidor"]
   A --> I["Selecionar várias datas e bloquear"]
   I --> D
   F --> J["Liberar dia quando necessário"]
   I --> J
   J --> K["Dia disponível para novos pedidos"]
 ```
+
+O chat do pedido e o painel compartilham o mesmo formulário. A conversa carrega apenas as novidades após a última mensagem recebida. O cliente usa seu link privado e o fotógrafo usa a sessão do painel. A ação Verificar anexos é exclusiva do fotógrafo e usa um arquivo temporário de teste.
 
 O bloqueio em lote aceita datas de meses diferentes. Pedidos cancelados mantêm o dia ocupado até liberação pelo fotógrafo. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel.
 
@@ -177,6 +183,7 @@ flowchart LR
   Vercel --> Auth["Supabase Auth"]
   Vercel --> DB["PostgreSQL com RLS"]
   Vercel --> Storage["Storage privado e URLs assinadas"]
+  Vercel --> Comprovantes["Comprovantes privados via API, sem URL de Storage"]
   Vercel --> Mail["Zoho SMTP"]
   Git["GitHub main"] --> Build["Build da Vercel"]
   Build --> Check["Verificar mapa atualizado"]
@@ -196,7 +203,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
-| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `blockDate`, `blockDates`, `bookingStatus` |
+| Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `verifyReceipts`, `blockDate`, `blockDates`, `bookingStatus` |
 
 O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
 

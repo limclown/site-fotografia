@@ -1,3 +1,4 @@
+import {chatMarkup,setupChat} from './chat.js'
 const displayDay=day=>day.split('-').reverse().join('/')
 const states={pending:'Aguardando confirmação',confirmed:'Confirmado',cancelled:'Cancelado',blocked:'Bloqueado'}
 const formatTime=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
@@ -117,7 +118,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     const [{items},availability]=await Promise.all([api('inbox'),api('availability')])
     if(location.hash!=='#agenda') return
     render(`<div class="row"><div><small>Painel do fotógrafo</small><h1>Agenda</h1></div>
-      <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="pill" id="check-email">Verificar e-mail</button><button class="pill" id="reload-inbox">Atualizar</button></div></div>
+      <div class="tools"><a class="pill" href="#painel">Voltar às galerias</a><button class="pill" id="check-email">Verificar e-mail</button><button class="pill" id="check-receipts">Verificar anexos</button><button class="pill" id="reload-inbox">Atualizar</button></div></div>
       <p id="email-result" role="status" hidden></p>
       <div class="booking-layout"><div><h2>Disponibilidade</h2>
       <form id="block-date"><p>Selecione um ou mais dias para bloquear. Toque de novo para desmarcar.</p>
@@ -127,13 +128,17 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       <div id="blocks"></div></div>
       <div><h2>Pedidos e conversas</h2><div id="requests"></div></div></div>`)
     find('#reload-inbox').onclick=inbox
-    find('#check-email').onclick=e=>busy(e.currentTarget,async()=>{
-      const result=find('#email-result')
-      result.hidden=false
-      result.textContent='Verificando conexão com a Zoho…'
-      try {result.textContent=(await api('verifyEmail')).notice}
-      catch(error){result.textContent=error.message}
-    })
+    function checkService(button,action,notice) {
+      button.onclick=e=>busy(e.currentTarget,async()=>{
+        const result=find('#email-result')
+        result.hidden=false
+        result.textContent=notice
+        try {result.textContent=(await api(action)).notice}
+        catch(error){result.textContent=error.message}
+      })
+    }
+    checkService(find('#check-email'),'verifyEmail','Verificando conexão com a Zoho…')
+    checkService(find('#check-receipts'),'verifyReceipts','Testando gravação e leitura de um arquivo de exemplo…')
     const block=find('#block-date')
     const submit=block.querySelector('[type=submit]'),clear=find('#clear-days')
     let days=[]
@@ -208,14 +213,12 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       <a class="text" href="${owner?'#agenda':'#contato'}">← ${owner?'Agenda':'Contato'}</a>
       <h1>${owner?escapeHtml(item.name):'Meu agendamento'}</h1>
       <div class="row"><strong>${displayDay(item.day)}</strong><small id="booking-status"></small></div>
-      <p class="details">${escapeHtml(item.details)}</p>
+      <details class="booking-summary"><summary>Sobre o ensaio</summary><p class="details">${escapeHtml(item.details)}</p></details>
       ${owner?`<p>${[item.phone,item.email].filter(Boolean).map(escapeHtml).join(' · ')}</p><div class="tools" id="booking-controls"></div>`:
-        '<div class="private-link"><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Guarde o link para consultar a resposta aqui. Quem tiver o link poderá ler e responder.</p></div>'}
+        '<details class="private-link"><summary>Guardar link da conversa</summary><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Quem tiver este link poderá ler as mensagens e baixar os comprovantes. Guarde-o em segurança.</p></details>'}
       <div class="row"><h2>Mensagens</h2><button class="pill" id="update-thread">Atualizar</button></div>
-      <div class="messages" role="log"></div>
-      <form id="reply"><label>Mensagem<textarea name="message" required maxlength="2000" rows="3"></textarea></label>
-        <button class="action">Enviar mensagem</button></form></div>`)
-    const panel=find('.conversation'),log=find('.messages'),form=find('#reply')
+      ${chatMarkup}</div>`)
+    const panel=find('.conversation'),form=find('#reply')
     if(!owner){
       const link=find('.private-link input')
       link.value=location.href
@@ -224,7 +227,8 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         notice.setAttribute('role','status')
         notice.textContent=deliveryNotice.clientSent?'Pedido recebido. Enviamos o link privado por e-mail.':
           'Pedido recebido. O envio por e-mail falhou. Copie e guarde o link abaixo para voltar à conversa.'
-        find('.private-link').prepend(notice)
+        find('.private-link').before(notice)
+        find('.private-link').open=!deliveryNotice.clientSent
         deliveryNotice=null
       }
       link.onclick=()=>link.select()
@@ -233,7 +237,12 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         catch {link.select();notify('Selecione e copie o link privado.')}
       }
     }
+    const chat=setupChat({panel,owner,key,api,notify,refresh})
+    let previousStatus
     function show({booking,messages}){
+      chat.append(messages)
+      if(previousStatus===booking.status) return
+      previousStatus=booking.status
       find('#booking-status').textContent=states[booking.status]
       form.hidden=booking.status==='cancelled'
       if(owner) {
@@ -255,28 +264,13 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
           controls.append(button)
         }
       }
-      const pinned=log.scrollHeight-log.clientHeight-log.scrollTop<40
-      log.replaceChildren()
-      if(!messages.length) log.textContent='A conversa começa aqui.'
-      for(const msg of messages){
-        const mine=msg.sender===(owner?'owner':'client')
-        const bubble=document.createElement('div')
-        bubble.className=mine?'mine':''
-        const info=document.createElement('small')
-        info.textContent=(mine?'Você':owner?'Cliente':'Fotógrafo')+' · '+formatTime.format(new Date(msg.created_at))
-        const body=document.createElement('p')
-        body.textContent=msg.message
-        bubble.append(info,body)
-        log.append(bubble)
-      }
-      if(pinned) log.scrollTop=log.scrollHeight
     }
     show(data)
     let revision=0
     async function refresh(){
       const request=++revision
       try {
-        const result=await api('thread',key)
+        const result=await api('thread',{...key,after:chat.cursor})
         if(panel.isConnected && request===revision) show(result)
       } catch(error){
         if(!owner && panel.isConnected && request===revision && error.message.includes('Pedido indisponível'))
@@ -287,21 +281,9 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     find('#update-thread').onclick=e=>busy(e.currentTarget,refresh)
     const timer=setInterval(async()=>{
       if(!panel.isConnected) return clearInterval(timer)
-      if(document.hidden || form.querySelector('button').disabled || find('#booking-controls button:disabled')) return
-      try {await refresh()} catch {clearInterval(timer)}
-    },30000)
-    form.onsubmit=e=>{
-      e.preventDefault()
-      const message=form.elements.message
-      return busy(form.querySelector('button'),async()=>{
-        const sent=message.value
-        const result=await api('message',{...key,message:sent})
-        if(owner) notify(result.emailSent?'Resposta salva e aviso enviado por e-mail.':'Resposta salva. O aviso por e-mail falhou.')
-        if(message.value===sent) message.value=''
-        await refresh()
-        log.scrollTop=log.scrollHeight
-      })
-    }
+      if(document.hidden || chat.busy || find('#update-thread').disabled || find('#booking-controls button:disabled')) return
+      try {await refresh()} catch { /* Uma oscilação de rede não encerra as próximas consultas. */ }
+    },15000)
   }
   return {contact,inbox,thread}
 }

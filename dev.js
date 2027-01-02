@@ -1,3 +1,5 @@
+import {chatLog} from './lib/chat-log.js'
+import {receiptStore} from './lib/receipts.js'
 // Simulador local. O painel só é servido na interface de loopback.
 import http from 'node:http'
 import {execFile} from 'node:child_process'
@@ -52,6 +54,19 @@ async function save(data) {
   return data
 }
 const bookings=[],messages=[]
+// O simulador mantém agendamentos e respectivos arquivos somente durante a sessão.
+const receiptFiles=new Map()
+const memoryStorage={
+  async put(path,data){
+    if(receiptFiles.has(path)) throw Error('Este comprovante já foi enviado.')
+    receiptFiles.set(path,data)
+  },
+  async get(path){return receiptFiles.get(path)},
+  async remove(path){receiptFiles.delete(path)}
+}
+const chatKey=randomUUID()
+const receipts=receiptStore(memoryStorage,chatKey)
+const history=chatLog(memoryStorage,chatKey)
 const db = {
   busyDates:(start,end='9999-12-31')=>bookings.filter(b=>b.day>=start && b.day<=end && ['confirmed','blocked'].includes(b.status)).map(b=>b.day),
   createBooking(data){
@@ -69,8 +84,18 @@ const db = {
       this.createBooking({day:item.day,status:'blocked'})
   },
   unblock:id=>{const i=bookings.findIndex(b=>b.id===id && b.status==='blocked');if(i>=0) bookings.splice(i,1)},
-  messages:id=>messages.filter(m=>m.booking_id===id),
-  addMessage:msg=>{messages.push({...msg,created_at:new Date().toISOString()})},
+  receipts,
+  messages:(id,after)=>Promise.all(messages.filter(m=>m.booking_id===id && (!after || BigInt(m.id)>BigInt(after))).map(m=>history.read(m))),
+  receiptMessage(id,messageId){
+    const row=messages.find(m=>m.booking_id===id && m.id===messageId)
+    if(row) return history.read(row)
+  },
+  addMessage:row=>history.write(row,msg=>{
+    const booking=bookings.find(b=>b.id===msg.booking_id)
+    if(!booking || !['pending','confirmed'].includes(booking.status))
+      throw Object.assign(Error('Pedido encerrado.'),{rejected:true})
+    messages.push({...msg,id:String(messages.length+1),created_at:new Date().toISOString()})
+  }),
   all:()=>albums,
   curated:()=>collection,
   portfolioEdits:()=>edits,
@@ -187,6 +212,7 @@ http.createServer(async(req,res)=>{
     if(path==='api/gallery' && req.method==='POST' && req.headers['content-type']==='application/json'){
       let body=''
       for await(const chunk of req) body+=chunk
+      res.setHeader('Cache-Control','private, no-store')
       const input=JSON.parse(body)
       const result=await handle(db,input,req.headers.authorization?.slice(7))
       const payload=structuredClone(result)

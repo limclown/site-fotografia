@@ -30,6 +30,7 @@ Este documento registra as decisões e regras usadas para criar o site pessoal d
 - Em Contato, o cliente escolhe o dia e informa nome, e-mail obrigatório, telefone opcional e detalhes do ensaio. O calendário considera o horário de Brasília.
 - Depois de salvar o pedido, envie ao fotógrafo o link do painel e ao cliente o link privado da conversa. Avise o cliente por e-mail quando o fotógrafo enviar uma mensagem. O texto da conversa fica no site.
 - O pedido fica pendente até o fotógrafo confirmar o dia em Agenda e mensagens. Dias confirmados ou bloqueados ficam cinza, riscados e indisponíveis. O cancelamento retira o acesso do cliente e mantém o dia ocupado até o fotógrafo liberá-lo.
+- O chat aceita um comprovante por envio, com legenda opcional. A API protege os arquivos e as novas mensagens, confere a integridade antes da entrega e restringe o acesso ao pedido. A interface exibe tipo e tamanho. O fotógrafo confere o pagamento separadamente.
 - A resposta é enviada na conversa interna. O cliente guarda o link privado para acompanhar o pedido. O banco guarda apenas o resumo criptográfico do código de acesso. A agenda pública exibe somente as datas ocupadas.
 - No celular, título, fotografia e controles se reorganizam verticalmente. O site respeita a preferência de movimento reduzido.
 - A exibição escolhe versões WebP de até 640 ou 1.280 pixels conforme a tela, a conexão e a preferência de economia de dados do navegador. O visualizador usa prévias e não solicita o original automaticamente.

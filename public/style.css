@@ -446,7 +446,78 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 .messages .mine{align-self:flex-end;border-radius:16px 16px 3px;background:#bcb0ff24}
 .messages p{margin:6px 0 0;color:var(--ink)}
 .messages small{font-size:11px;letter-spacing:.05em}
+
+/* Conversa privada */
+.conversation{max-width:880px}
+.conversation h1{margin:12px 0 16px}
+.conversation .booking-summary,.conversation .private-link{
+  padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:15px 0
+}
+.conversation summary{cursor:pointer;color:var(--accent);font-size:14px}
+.conversation .private-link[open]{display:grid;gap:10px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.private-link summary,.private-link p{grid-column:1/-1}
+.conversation .private-link label,.conversation .private-link p{margin:0}
+.conversation .private-link .pill{margin:0}
+.conversation .messages{
+  max-height:clamp(260px,45svh,600px);padding:0 6px 0 0;gap:10px;
+  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bcb0ff77 transparent
+}
+.conversation .messages:empty::before{
+  content:"Envie a primeira mensagem ou anexe o comprovante de pagamento.";
+  padding:22px 16px;text-align:center;border:1px dashed var(--line);border-radius:16px;color:#c5c3ce;font-size:14px
+}
+.messages .chat-day{align-self:center;color:#c4bfda;font-size:12px;margin:6px 0;flex:none}
+.messages>div{padding:12px 16px;max-width:min(90%,590px);min-width:0}
+.messages small{color:#cac7d7;letter-spacing:0;font-size:12px}
+.messages .mine>small{color:#d6ccff}
+.messages p{line-height:1.52}
+#reply{display:flex;flex-direction:column;gap:0;margin:16px 0 0;padding:16px 18px;border-radius:18px;border:1px solid #ffffff30;background:#111118}
+#reply:focus-within{border-color:var(--accent)}
+#reply .chat-field{margin:0;display:block}
+.chat-field>span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.agenda #reply textarea{padding:0 0 8px;border:0;box-shadow:none;outline:0;resize:vertical;margin:0;min-height:56px;line-height:1.5;background:transparent}
+#reply .chat-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-top:1px solid var(--line);padding-top:12px}
+#reply .chat-tools .action{width:auto;order:1;margin-left:auto;min-height:44px;padding:11px 20px}
+#reply .attach-receipt{display:inline-flex;gap:9px;align-items:center;color:var(--accent);min-height:44px;font-weight:600;font-size:14px}
+#reply [hidden]{display:none}
+#reply .chat-hint,.chat-feedback{font-size:12px;color:#bdbac9;margin-top:7px}
+.chat-feedback:not(:empty){color:#dcd6ff}
+.chat-feedback:empty,.receipt-result:empty{display:none}
+.chat-file{order:-1}
+.chat-file,.receipt-card{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px 12px;align-items:center}
+.chat-file,.receipt-card{padding:14px;margin-block:10px;background:#12121e;border:1px solid #bcb0ff52;border-radius:14px}
+.messages .receipt-card{min-height:0;min-width:0;width:min(345px,100%);max-width:100%;margin-bottom:0}
+.file-type{display:grid;place-items:center;font:bold 12px/1 Arial,sans-serif;background:#bcb0ff22;color:#d1c7ff;border-radius:11px;width:48px;height:52px}
+.chat-file strong,.receipt-title strong{font-size:14px;line-height:1.3;display:block;color:var(--ink)}
+.chat-file small,.receipt-title small{display:block;font-size:12px;color:#bab8cb;margin-top:4px;overflow-wrap:anywhere}
+.remove-receipt{font-size:24px;width:40px;height:40px;border-radius:50%;background:#ffffff0d}
+.receipt-card .receipt-title{grid-column:2/-1}
+.download-receipt{grid-column:1/-1;display:block;text-align:center;background:var(--accent);color:#171523;border-radius:26px;padding:11px 12px;font-weight:600;font-size:14px}
+.receipt-result{grid-column:1/-1;font-size:12px;min-width:0}
+.receipt-result{color:#d3d0e0}
+@media(max-width:580px){
+  .agenda .conversation{padding:16px}
+  .agenda .conversation .private-link[open]{grid-template-columns:minmax(0,1fr)}
+  .agenda .conversation .private-link .pill{justify-self:start}
+  #reply{padding:12px}
+  #reply .chat-tools .action{padding:11px 14px;font-size:13px}
+  #reply .attach-receipt{font-size:13px;gap:5px}
+  .chat-file,.receipt-card{padding:10px;gap:10px}
+  .messages>div{padding:11px 12px;max-width:96%}
+  .receipt-title strong{font-size:13px}
+  .file-type{width:40px;height:46px;font-size:11px}
+}
+
 .conversation form{width:100%}
+#reply .chat-tools .action{min-height:44px}
+@media(max-width:480px){
+  #reply .chat-tools{gap:6px}
+  #reply .chat-tools .action{padding:10px 12px;font-size:14px}
+  #reply .chat-tools .attach-receipt{font-size:13px;gap:5px}
+}
+@media(max-width:365px){
+  #reply .chat-tools .action{width:100%}
+}
 @media(max-width:800px){
   .booking-layout{grid-template-columns:1fr;margin-top:24px}
   .calendar{padding:12px}
