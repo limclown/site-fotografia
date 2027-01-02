@@ -61,7 +61,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     button.disabled=true
     return work().catch(error=>notify(error.message)).finally(()=>{button.disabled=false})
   }
-  let deliveryNotice
+  let deliveryNotice,inboxTab='active'
   async function contact(){
     render(`<small>Agenda de fotografia</small><h1>Eventos e <em>baladas</em></h1>
       <div class="booking-layout">
@@ -134,7 +134,14 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         <div class="row"><p role="status" id="selection"></p><button type="button" class="text" id="clear-days">Limpar seleção</button></div>
         <button type="submit" class="action">Bloquear datas</button></form>
       <div id="blocks"></div></div>
-      <div><h2>Pedidos e conversas</h2><div id="requests"></div></div></div>`)
+      <div><h2>Pedidos e conversas</h2>
+        <div class="request-tabs" role="tablist" aria-label="Situação dos pedidos">
+          <button type="button" role="tab" id="tab-active" aria-controls="active-requests">Ativos</button>
+          <button type="button" role="tab" id="tab-cancelled" aria-controls="cancelled-requests">Cancelados</button>
+        </div>
+        <div id="active-requests" role="tabpanel" aria-labelledby="tab-active"></div>
+        <div id="cancelled-requests" role="tabpanel" aria-labelledby="tab-cancelled" hidden></div>
+      </div></div>`)
     find('#reload-inbox').onclick=inbox
     function checkService(button,action,notice) {
       button.onclick=e=>busy(e.currentTarget,async()=>{
@@ -170,7 +177,30 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       } catch(error){notify(error.message)}
       finally {block.inert=false}
     }
-    const requests=find('#requests')
+    const tabs=['active','cancelled']
+    const counts={active:items.filter(item=>['pending','confirmed'].includes(item.status)).length,
+      cancelled:items.filter(item=>item.status==='cancelled').length}
+    function selectTab(tab,focus=false){
+      inboxTab=tab
+      for(const key of tabs){
+        const button=find('#tab-'+key),selected=key===tab
+        button.setAttribute('aria-selected',String(selected))
+        button.tabIndex=selected?0:-1
+        find('#'+key+'-requests').hidden=!selected
+        if(selected && focus) button.focus()
+      }
+    }
+    for(const key of tabs){
+      const button=find('#tab-'+key)
+      button.textContent=(key==='active'?'Ativos':'Cancelados')+' ('+counts[key]+')'
+      button.onclick=()=>selectTab(key)
+      button.onkeydown=e=>{
+        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return
+        e.preventDefault()
+        selectTab(e.key==='Home'?'active':e.key==='End'?'cancelled':key==='active'?'cancelled':'active',true)
+      }
+    }
+    selectTab(inboxTab)
     const blocks=items.filter(item=>item.status==='blocked' && item.day>=availability.today)
       .sort((a,b)=>a.day.localeCompare(b.day))
     for(const item of [...blocks,...items.filter(item=>item.status!=='blocked')]){
@@ -194,9 +224,10 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         <h3>${escapeHtml(item.name)} ↗</h3><p>${escapeHtml(item.details)}</p>
         ${item.status==='cancelled'?'<p>Ver histórico · Somente leitura</p>':''}
         <span>${last?(last.sender==='client'?'Mensagem do cliente':'Resposta enviada')+' · '+formatTime.format(new Date(last.created_at)):'Novo pedido'}</span>`
-      requests.append(link)
+      find(item.status==='cancelled'?'#cancelled-requests':'#active-requests').append(link)
     }
-    if(!requests.children.length) requests.textContent='Nenhum pedido recebido.'
+    if(!counts.active) find('#active-requests').textContent='Nenhum pedido ativo.'
+    if(!counts.cancelled) find('#cancelled-requests').textContent='Nenhum pedido cancelado.'
   }
 
   async function thread(value,owner){
@@ -222,7 +253,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       <div class="row"><strong>${displayDay(item.day)}</strong><small id="booking-status"></small></div>
       <details class="booking-summary"><summary>Sobre o evento</summary><p class="details">${escapeHtml(item.details)}</p></details>
       ${owner?`<p>${[item.phone,item.email].filter(Boolean).map(escapeHtml).join(' · ')}</p><div class="tools" id="booking-controls"></div>`:
-        '<details class="private-link"><summary>Guardar link da conversa</summary><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Quem tiver este link poderá ler as mensagens e baixar os comprovantes. Guarde-o em segurança.</p></details>'}
+        '<details class="private-link"><summary>Guardar link da conversa</summary><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Quem tiver este link poderá ler as mensagens e baixar os comprovantes. Guarde-o em segurança.</p></details><div id="client-cancel"></div>'}
       <div class="quote-panel" id="quote-panel"></div>${termsMarkup()}
       <div class="row"><h2>Mensagens</h2><button class="pill" id="update-thread">Atualizar</button></div>
       ${chatMarkup}</div>`)
@@ -254,6 +285,22 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       previousState=state
       find('#booking-status').textContent=states[booking.status]
       form.hidden=booking.status==='cancelled'
+      if(!owner){
+        const area=find('#client-cancel')
+        area.replaceChildren()
+        if(['pending','confirmed'].includes(booking.status)){
+          const cancel=document.createElement('button')
+          cancel.type='button';cancel.className='pill';cancel.textContent='Cancelar pedido'
+          cancel.onclick=()=>{
+            if(!confirm('Deseja cancelar este pedido? O link da conversa será encerrado. Se houve pagamento, a devolução seguirá as regras contratadas e os direitos legais aplicáveis.')) return
+            busy(cancel,async()=>{
+              const result=await api('cancelBooking',{...key,confirmCancellation:true})
+              render(`<div class="conversation"><h1>Pedido cancelado</h1><p role="status">O acesso à conversa foi encerrado. ${result.emailSent?'O fotógrafo foi avisado.':'O cancelamento está registrado no painel do fotógrafo.'}</p><a class="pill" href="#contato">Voltar à agenda</a></div>`)
+            })
+          }
+          area.append(cancel)
+        }
+      }
       const quote=booking.quote,quotePanel=find('#quote-panel')
       quotePanel.innerHTML='<h2>Orçamento da cobertura</h2>'
       const summary=document.createElement('div')

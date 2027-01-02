@@ -79,6 +79,27 @@ test('Pedido antigo pendente exige aceite das regras na conversa privada',async(
   assert.ok(item.rules_accepted_at)
 })
 
+test('Cliente cancela somente o próprio pedido pelo link e o fotógrafo recebe aviso',async()=>{
+  const db=fixture(),emails=[]
+  db.sendEmail=async mail=>emails.push(mail)
+  const first=await handle(db,draft),second=await handle(db,{...draft,day:'2099-12-13'})
+  const [a,b]=db.inbox()
+  emails.length=0
+  await assert.rejects(handle(db,{action:'cancelBooking',id:a.id,confirmCancellation:true}))
+  await assert.rejects(handle(db,{action:'cancelBooking',access:first.access,confirmCancellation:false}))
+  await assert.rejects(handle(db,{action:'cancelBooking',access:'a'.repeat(64),confirmCancellation:true}))
+  a.status='confirmed'
+  const result=await handle(db,{action:'cancelBooking',access:first.access,confirmCancellation:true,id:b.id})
+  assert.equal(result.cancelled,true)
+  assert.equal(a.status,'cancelled')
+  assert.equal(b.status,'pending')
+  assert.equal(emails.length,1)
+  assert.ok(emails[0].text.includes('#pedido/'+a.id))
+  await assert.rejects(handle(db,{action:'thread',access:first.access}))
+  await assert.rejects(handle(db,{action:'cancelBooking',access:first.access,confirmCancellation:true}))
+  assert.equal((await handle(db,{action:'cancelBooking',access:second.access,confirmCancellation:true})).cancelled,true)
+})
+
 test('Cada link dá acesso somente à conversa do próprio pedido',async()=>{
   const db=fixture()
   const first=await handle(db,draft)

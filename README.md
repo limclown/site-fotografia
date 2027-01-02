@@ -43,6 +43,10 @@ Configure `RECEIPT_ENCRYPTION_KEY` no servidor com pelo menos 32 bytes aleatóri
 
 As regras de cobertura de eventos e baladas são aceitas ao solicitar a data. O fotógrafo informa o valor na confirmação, com entrada calculada em 30%. O cliente envia o comprovante e o fotógrafo verifica o pagamento antes de confirmar a data. A migração `20270102020000_aceite_regras_agendamento.sql` deve ser aplicada no Supabase antes de publicar esta versão.
 
+Pelo link privado da conversa, o cliente pode cancelar um pedido pendente ou confirmado. O site solicita confirmação, encerra o acesso do cliente e avisa o fotógrafo por e-mail. O dia permanece bloqueado até liberação no painel. Eventuais restituições são avaliadas pelo fotógrafo conforme as regras e a legislação.
+
+Na agenda do fotógrafo, as abas **Ativos** e **Cancelados** separam os pedidos e mantêm o histórico acessível.
+
 Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem enviar mensagens. Para confirmar a entrega, confira o recebimento dos avisos em um agendamento autorizado.
 
 Em **Disponibilidade**, selecione dias em um ou mais meses e confirme o bloqueio em lote. Se um deles já estiver ocupado, o lote inteiro será recusado. O cliente solicita um dia por pedido.

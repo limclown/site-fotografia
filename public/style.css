@@ -424,6 +424,9 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 #block-date .days button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:-3px}
 .agenda .request-link.cancelled{border-left:3px solid var(--accent)}
 .agenda .request-link.cancelled small{color:var(--ink)}
+.request-tabs{display:flex;gap:8px;margin:0 0 18px;flex-wrap:wrap}
+.request-tabs button{padding:9px 16px;border:1px solid var(--line);border-radius:999px}
+.request-tabs button[aria-selected=true]{background:var(--accent);color:#151322;border-color:var(--accent)}
 .conversation #reply[hidden]{display:none}
 .agenda input{min-width:0}
 .agenda .messages>div{flex-shrink:0}

@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: f2a0402b36ac3f23b8415d465e514ad6a40fb5cc50a1573db99d8cadb440bae5 -->
+<!-- site-source-sha256: 2485c125fa2827eea983bb982169eac2c2972e51879caa5fb10df4e7438cd7aa -->
 
 ## Navegação
 
@@ -164,9 +164,12 @@ As regras de eventos e baladas aparecem no formulário e na conversa. O aceite o
 ```mermaid
 flowchart TD
   A["Agenda do fotógrafo"] --> B["Abrir pedido"]
+    A --> TABS["Abas Ativos e Cancelados"]
   B --> C{"Decisão"}
   C -->|Confirmar| D["Dia ocupado no calendário público"]
   C -->|Cancelar| E["Cliente perde acesso à conversa"]
+    L1["Cliente confirma cancelamento no link privado"] --> E
+    L1 --> L2["Avisar fotógrafo por e-mail"]
   E --> F["Histórico legível no painel"]
   D --> G["Responder na conversa"]
   G --> H["Salvar mensagem e avisar cliente por e-mail"]
@@ -183,7 +186,7 @@ flowchart TD
 
 O chat do pedido e o painel compartilham o mesmo formulário. A conversa carrega apenas as novidades após a última mensagem recebida. O cliente usa seu link privado e o fotógrafo usa a sessão do painel.
 
-O bloqueio em lote aceita datas de meses diferentes. Pedidos cancelados mantêm o dia ocupado até liberação pelo fotógrafo. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel.
+O bloqueio em lote aceita datas de meses diferentes. As abas do fotógrafo separam pedidos ativos, pendentes ou confirmados, dos cancelados. O cliente pode cancelar um pedido pendente ou confirmado pelo link privado, após confirmar a ação. O fotógrafo recebe aviso por e-mail quando o envio está disponível. Pedidos cancelados mantêm o dia ocupado até liberação pelo fotógrafo. O link privado deixa de funcionar para o cliente após cancelamento. O histórico permanece no painel. Eventuais restituições seguem o contrato e a legislação, com análise manual.
 
 ## Serviços e publicação
 
@@ -213,7 +216,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
-  | Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus`, `setQuote`, `acceptRules` |
+  | Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus`, `setQuote`, `acceptRules`, `cancelBooking` |
 
 O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
 
