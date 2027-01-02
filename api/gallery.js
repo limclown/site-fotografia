@@ -1,5 +1,6 @@
 import {handle} from '../lib/gallery.js'
 import {configured,db} from '../lib/supabase.js'
+import {acceptanceRequestContext} from '../lib/terms-acceptance.js'
 
 const loginActions=new Set(['login','requestLoginCode','verifyLoginCode'])
 
@@ -10,7 +11,7 @@ export default async function handler(req,res) {
   if(login && !configured) return res.json({requested:true})
   if(!configured) return res.status(503).json({error:'Galerias em configuração.'})
   try {
-    const result=await handle(db,req.body,req.headers.authorization?.replace(/^Bearer /,''))
+    const result=await handle(db,req.body,req.headers.authorization?.replace(/^Bearer /,''),acceptanceRequestContext(req))
     if(login) return res.json(result)
     const editorPreview=['portfolioEditor','previewPortfolioPhoto','attachPortfolioUpload'].includes(req.body?.action)
     await db.signPreviews(result,{allowOriginalFallback:editorPreview})

@@ -7,6 +7,7 @@ import {readFile,writeFile,rename,mkdir,rm,access} from 'node:fs/promises'
 import {createReadStream} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {handle,displaySuffix} from './lib/gallery.js'
+import {acceptanceRequestContext} from './lib/terms-acceptance.js'
 import {collection} from './public/acervo.js'
 import {serveArchive} from './lib/archive.js'
 
@@ -219,7 +220,7 @@ http.createServer(async(req,res)=>{
       for await(const chunk of req) body+=chunk
       res.setHeader('Cache-Control','private, no-store')
       const input=JSON.parse(body)
-      const result=await handle(db,input,req.headers.authorization?.slice(7))
+      const result=await handle(db,input,req.headers.authorization?.slice(7),acceptanceRequestContext(req))
       const payload=structuredClone(result)
       const photos=[...(Array.isArray(payload)?payload:[payload]).flatMap(album=>[...(album?.photos||[]),...(album?.finals||[])]),
         ...(payload?.pages||[]).flatMap(page=>page.photos||[])]

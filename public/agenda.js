@@ -4,7 +4,13 @@ const termsContent=()=>contractSections.map(([title,text])=>`<div><h2>${title}</
 const displayDay=day=>day.split('-').reverse().join('/')
 const states={pending:'Aguardando confirmação',confirmed:'Confirmado',cancelled:'Cancelado',blocked:'Bloqueado'}
 const formatTime=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
+const auditTime=new Intl.DateTimeFormat('pt-BR',{dateStyle:'medium',timeStyle:'medium',timeZone:'America/Sao_Paulo'})
 const pad=n=>String(n).padStart(2,'0')
+function acceptanceEnvironment(){
+  let timeZone=null
+  try {timeZone=Intl.DateTimeFormat().resolvedOptions().timeZone} catch {}
+  return {language:navigator.language,platform:navigator.platform,timeZone}
+}
 
 function calendar(root,{today,busy},onPick,multiple=false,selected=[]) {
   const occupied=new Set(busy)
@@ -61,15 +67,16 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     return work().catch(error=>notify(error.message)).finally(()=>{button.disabled=false})
   }
   let deliveryNotice,inboxTab='active',termsContext,returnToForm=false
-  const newDraft=()=>({day:null,fields:{},acceptedVersion:null})
+  const newDraft=()=>({day:null,fields:{},receipt:null,acceptedAt:null,accepting:false})
   let draft=newDraft()
+  let consentRevision=0,refreshConsent=()=>{}
   const bookingFields=['name','email','phone','details']
   async function contact(){
-    render(`<div class="booking-header"><small>Agenda de fotografia</small><h1>Eventos e <em>baladas</em></h1></div>
+    render(`<div class="booking-header"><small>Agenda de fotografia</small></div>
       <div class="booking-flow">
         <div class="booking-date" aria-labelledby="booking-date-title">
-          <h2 id="booking-date-title">Escolha uma data</h2>
-          <p>Selecione um dia disponível no calendário para preencher a solicitação abaixo.</p>
+          <h1 id="booking-date-title">Escolha uma data</h1>
+          <p>Selecione um dia disponível para continuar a solicitação.</p>
           <div class="calendar" id="calendar"><p role="status">Consultando a agenda…</p></div>
         </div>
         <form id="booking-form">
@@ -91,7 +98,11 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
             <p>O fotógrafo informará o valor após a solicitação. A reserva exige entrada de 30% e verificação do pagamento pelo fotógrafo.</p>
           </div>
           <div class="booking-terms-control">
-            <a class="pill" id="booking-terms-link" href="#termos-de-contratacao">Termos de contratação</a>
+            <a class="text" id="booking-terms-link" href="#termos-de-contratacao">Ler termos de contratação ↗</a>
+            <label class="accept-check"><input type="checkbox" id="booking-accept" required>
+              <span>Li e aceito os termos de contratação, incluindo a condição de que a entrada confirmada de 30% não é reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e a proporcionalidade.</span>
+            </label>
+            <p>Ao aceitar, registramos horário, IP, navegador e sistema para comprovar o aceite.</p>
             <p id="terms-status" role="status"></p>
           </div>
           <button type="submit" class="action" disabled>Solicitar agendamento</button>
@@ -100,6 +111,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       </div><div class="tools contact-links"><a href="mailto:${email}">${email} ↗</a>
       <a href="${instagram}" target="_blank" rel="noopener">@limclown ↗</a></div>`)
     const form=find('#booking-form'),submit=form.querySelector('button'),root=find('#calendar')
+    const check=find('#booking-accept')
     let availabilityReady=false,submitting=false
     termsContext={type:'booking',returnHash:'#contato'}
     for(const field of bookingFields) form.elements[field].value=draft.fields[field]||''
@@ -111,9 +123,27 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     function updateStatus(){
       if(!form.isConnected) return
       find('#chosen-day').textContent=draft.day?'Data escolhida · '+displayDay(draft.day):'Selecione um dia no calendário.'
-      const accepted=draft.acceptedVersion===termsVersion
-      find('#terms-status').textContent=accepted?'Termos aceitos.':'Leia e aceite os termos para enviar a solicitação.'
-      submit.disabled=submitting || !availabilityReady || !draft.day || !accepted
+      check.checked=Boolean(draft.receipt || draft.accepting)
+      find('#terms-status').textContent=draft.accepting?'Registrando aceite…':draft.receipt?
+        'Aceite marcado em '+formatTime.format(new Date(draft.acceptedAt))+' (horário de Brasília).':
+        'Marque a caixa para enviar a solicitação.'
+      submit.disabled=submitting || !availabilityReady || !draft.day || !draft.receipt
+    }
+    refreshConsent=updateStatus
+    check.onchange=async()=>{
+      const revision=++consentRevision
+      draft.receipt=null;draft.acceptedAt=null;draft.accepting=false
+      if(!check.checked) return refreshConsent()
+      draft.accepting=true
+      refreshConsent()
+      try {
+        const result=await api('termsReceipt',{termsVersion,nonRefundableAcknowledged:true,environment:acceptanceEnvironment()})
+        if(revision!==consentRevision) return
+        draft.receipt=result.receipt;draft.acceptedAt=result.acceptedAt
+      } catch(error){if(revision===consentRevision) notify(error.message)}
+      finally {
+        if(revision===consentRevision){draft.accepting=false;refreshConsent()}
+      }
     }
     updateStatus()
     async function refresh(){
@@ -139,18 +169,19 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     }
     form.onsubmit=async event=>{
       event.preventDefault()
-      if(!draft.day || draft.acceptedVersion!==termsVersion || submit.disabled) return
+      if(!draft.day || !draft.receipt || submit.disabled) return
       const fields=Object.fromEntries(new FormData(form))
       submitting=true
       updateStatus()
       try {
         const {access,clientSent}=await api('book',{...fields,day:draft.day,rulesAccepted:true,
-          nonRefundableAcknowledged:true,termsVersion})
+          nonRefundableAcknowledged:true,termsVersion,acceptanceReceipt:draft.receipt})
         draft=newDraft()
         deliveryNotice={access,clientSent}
         location.hash='conversa/'+access
       } catch(error) {
         notify(error.message)
+        if(error.message.includes('aceite expirou')) {draft.receipt=null;draft.acceptedAt=null}
         if(error.message.includes('ocupada')) {
           draft.day=null
           updateStatus()
@@ -168,7 +199,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
   function terms(){
     const context=termsContext||{type:'read',returnHash:'#contato'}
     if(context.type==='booking') returnToForm=true
-    const accepting=context.type==='booking' || context.type==='existing'
+    const accepting=context.type==='existing'
     render(`<div class="booking-terms-page">
       <a class="text" href="${escapeHtml(context.returnHash)}">← ${context.type==='existing'||context.type==='read'&&context.returnHash!=='#contato'?'Voltar ao pedido':'Voltar ao agendamento'}</a>
       <small>Eventos e baladas</small><h1>Termos de <em>contratação</em></h1>
@@ -178,25 +209,38 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         <label class="accept-check"><input type="checkbox" name="accepted" required>
           <span>Li e aceito os termos de contratação, incluindo a condição de que a entrada confirmada de 30% não é reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e a proporcionalidade.</span>
         </label>
+        <p>Ao aceitar, registramos horário, IP, navegador e sistema para comprovar o aceite.</p>
+        <p id="existing-terms-status" role="status"></p>
         <button class="action" type="submit" disabled>Aceitar termos e voltar</button>
-        ${context.type==='booking' && draft.acceptedVersion===termsVersion?'<button type="button" class="pill" id="remove-acceptance">Retirar aceite</button>':''}
       </form>`:''}
     </div>`)
     if(!accepting) return
     const form=find('#terms-accept'),check=form.elements.accepted,submit=form.querySelector('[type=submit]')
-    check.onchange=()=>{submit.disabled=!check.checked}
+    const status=find('#existing-terms-status')
+    let receipt,revision=0
+    check.onchange=async()=>{
+      const current=++revision
+      receipt=null;submit.disabled=true;status.textContent=''
+      if(!check.checked) return
+      status.textContent='Registrando aceite…'
+      try {
+        const result=await api('termsReceipt',{...context.key,termsVersion,nonRefundableAcknowledged:true,
+          environment:acceptanceEnvironment()})
+        if(current!==revision) return
+        receipt=result.receipt
+        status.textContent='Aceite marcado em '+formatTime.format(new Date(result.acceptedAt))+' (horário de Brasília).'
+        submit.disabled=false
+      } catch(error){if(current===revision){status.textContent='';notify(error.message)}}
+    }
     form.onsubmit=async event=>{
       event.preventDefault()
-      if(!check.checked) return
+      if(!check.checked || !receipt) return
       submit.disabled=true
       try {
-        if(context.type==='booking') draft.acceptedVersion=termsVersion
-        else await api('acceptRules',{...context.key,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true})
+        await api('acceptRules',{...context.key,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true,acceptanceReceipt:receipt})
         location.hash=context.returnHash
       } catch(error){notify(error.message);submit.disabled=false}
     }
-    const remove=find('#remove-acceptance')
-    if(remove) remove.onclick=()=>{draft.acceptedVersion=null;location.hash=context.returnHash}
   }
 
   async function inbox(){
@@ -333,6 +377,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         '<details class="private-link"><summary>Guardar link da conversa</summary><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Quem tiver este link poderá ler as mensagens e baixar os comprovantes. Guarde-o em segurança.</p></details><div id="client-cancel"></div>'}
       <div class="quote-panel" id="quote-panel"></div>
       <a class="pill" id="thread-terms" href="#termos-de-contratacao">Termos de contratação</a>
+      ${owner?'<details class="booking-summary" id="acceptance-audit"><summary>Registro do aceite</summary><div></div></details>':''}
       <div class="row"><h2>Mensagens</h2><button class="pill" id="update-thread">Atualizar</button></div>
       ${chatMarkup}</div>`)
     const panel=find('.conversation'),form=find('#reply')
@@ -368,6 +413,22 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       previousState=state
       find('#booking-status').textContent=states[booking.status]
       form.hidden=booking.status==='cancelled'
+      if(owner){
+        const audit=find('#acceptance-audit>div'),evidence=booking.rulesAcceptanceEvidence
+        if(!evidence) audit.textContent=booking.rulesAcceptedAt?'Aceite anterior sem dados técnicos registrados.':'Nenhum aceite registrado.'
+        else {
+          const time=value=>value?auditTime.format(new Date(value))+' (Brasília)':'Não informado'
+          const items=[['Identificador',evidence.id],['Aceito em',time(evidence.acceptedAt)],
+            ['Vinculado ao pedido em',time(evidence.recordedAt)],['Versão dos termos',evidence.version],
+            ['Condição da entrada',evidence.nonRefundableAcknowledged?'Aceita':'Não registrada'],
+            ['Endereço IP',evidence.ip],['Origem do IP',evidence.ipSource],['Navegador',evidence.browser],
+            ['Sistema operacional',evidence.os],['Dispositivo',evidence.device],['Plataforma informada',evidence.platform],
+            ['Idioma informado',evidence.language],['Idiomas da conexão',evidence.acceptLanguage],
+            ['Fuso informado',evidence.timeZone],['Origem',evidence.source],['Agente do navegador',evidence.userAgent]]
+          audit.innerHTML='<dl class="acceptance-audit-list">'+items.map(([label,value])=>
+            '<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value||'Não informado')+'</dd></div>').join('')+'</dl>'
+        }
+      }
       if(!owner){
         const area=find('#client-cancel')
         area.replaceChildren()

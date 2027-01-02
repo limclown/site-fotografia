@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID,randomBytes,createHash} from 'node:crypto'
 import {handle} from '../lib/gallery.js'
 import {termsVersion} from '../public/contract.js'
+import {issueTermsReceipt} from '../lib/terms-acceptance.js'
 import {receiptStore,maxReceiptBytes,readEntry} from '../lib/receipts.js'
 import {chatLog} from '../lib/chat-log.js'
 import {privateReceipts} from '../lib/receipt-storage.js'
@@ -37,7 +38,7 @@ function fixture(){
   return {db,files,rows,items,history,secret,storage}
 }
 const book=db=>handle(db,{action:'book',day:'2099-11-15',name:'Cliente',email:'teste@example.org',details:'Teste',
-  rulesAccepted:true,nonRefundableAcknowledged:true,termsVersion})
+  rulesAccepted:true,nonRefundableAcknowledged:true,termsVersion,acceptanceReceipt:issueTermsReceipt().receipt})
 const upload=receipt=>({action:'message',receipt})
 
 test('O comprovante gera uma linha compacta, sem o arquivo, e volta com os mesmos bytes',async()=>{

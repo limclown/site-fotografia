@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {handle} from '../lib/gallery.js'
 import {termsVersion,entryCents} from '../public/contract.js'
+import {issueTermsReceipt} from '../lib/terms-acceptance.js'
 
 function fixture(){
   const items=[],messages=[]
@@ -22,7 +23,7 @@ function fixture(){
   }
 }
 const draft={action:'book',day:'2099-12-12',name:'Ana',details:'Evento',email:'ana@example.org',
-  rulesAccepted:true,nonRefundableAcknowledged:true,termsVersion}
+  rulesAccepted:true,nonRefundableAcknowledged:true,termsVersion,acceptanceReceipt:issueTermsReceipt().receipt}
 
 test('Agenda pública revela somente datas ocupadas e impede pedidos em dias indisponíveis',async()=>{
   const db=fixture()
@@ -52,6 +53,7 @@ test('Aceite ocorre ao agendar e confirmação exige valor e entrada verificada'
   await assert.rejects(handle(fixture(),{...draft,rulesAccepted:false}))
   await assert.rejects(handle(fixture(),{...draft,nonRefundableAcknowledged:false}))
   await assert.rejects(handle(fixture(),{...draft,termsVersion:'antiga'}))
+  await assert.rejects(handle(fixture(),{...draft,acceptanceReceipt:undefined}))
   const db=fixture(),{access}=await handle(db,draft),[{id}]=db.inbox()
   const quote={action:'setQuote',id,totalCents:12345,scope:'Cobertura das 22h à 1h'}
   await assert.rejects(handle(db,quote))
@@ -72,7 +74,8 @@ test('Aceite ocorre ao agendar e confirmação exige valor e entrada verificada'
 test('Pedido antigo pendente exige aceite das regras na conversa privada',async()=>{
   const db=fixture(),{access}=await handle(db,draft),[item]=db.inbox()
   delete item.rules_accepted_at;delete item.rules_version
-  const accept={action:'acceptRules',access,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true}
+  const {receipt}=await handle(db,{action:'termsReceipt',access,termsVersion,nonRefundableAcknowledged:true})
+  const accept={action:'acceptRules',access,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true,acceptanceReceipt:receipt}
   await assert.rejects(handle(db,{...accept,nonRefundableAcknowledged:false}))
   await handle(db,accept)
   assert.equal(item.rules_version,termsVersion)
