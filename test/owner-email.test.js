@@ -10,6 +10,7 @@ test('O e-mail exibe o título da galeria como texto mesmo com caracteres de HTM
   assert.ok(text.includes(title))
   assert.ok(html.includes('Show &lt;b&gt;ao vivo&lt;/b&gt; &amp; &quot;Retratos&quot;'))
   assert.ok(!html.includes(title))
+  assert.doesNotMatch(html,/<img\b|background-image|url\s*\(/i)
 })
 
 test('Criação, reenvio e renovação usam o código salvo e o destino fixo do fotógrafo',async()=>{

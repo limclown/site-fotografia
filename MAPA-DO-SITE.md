@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: c97295f3fa5e240fabdfd2809c5af72f35d456dadc9851c25599efc75fbe5e1d -->
+<!-- site-source-sha256: 4532a3ead7c3600d3cb0198bbd9b223f171bfa06f7d2ba7f761531238a6485b7 -->
 
 ## Navegação
 
@@ -63,7 +63,7 @@ flowchart TD
 
 O código de login é enviado ao endereço do fotógrafo. O pedido tem limite de um por minuto. A verificação de e-mail do painel testa a autenticação SMTP sem enviar mensagem.
 
-Os e-mails de acesso, galeria, agendamento e resposta usam o modelo de `lib/email-layout.js`. Cada envio inclui HTML e texto simples. A data, os códigos e as ações podem ser lidos com o carregamento das imagens desativado. O fotógrafo acessa o pedido no painel e o cliente recebe o link privado da conversa. O aviso de resposta orienta o cliente a abrir o primeiro e-mail.
+Os e-mails de acesso, galeria, agendamento e resposta usam o modelo de `lib/email-layout.js`. Cada envio inclui HTML e texto simples. O cabeçalho usa a marca em texto. As mensagens exibem a data, o código ou o botão de acesso em HTML, sem fotos nem imagens externas. O fotógrafo acessa o pedido no painel e o cliente recebe o link privado da conversa. O aviso de resposta orienta o cliente a abrir o primeiro e-mail.
 
 ## Galerias de seleção e entrega
 
