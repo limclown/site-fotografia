@@ -92,7 +92,10 @@ dialog .next{right:2%;top:46%}
 .muted{color:#b6b6be}
 article{border-top:1px solid var(--line);padding:20px 0}
 .archive-form,.rename-form{margin:0;width:auto}
-.rename-form{max-width:490px;padding:12px 0}
+.rename-form{width:100%;padding:12px 0}
+.rename-form:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;align-items:end}
+.rename-form label{margin:0}
+.rename-form .tools{grid-column:1/-1;margin:0}
 .danger{color:#ffb4aa;border-color:#b95b50}
 .final-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
 .final-row span{flex:1;min-width:160px}
@@ -218,6 +221,13 @@ input[type=checkbox]{width:18px;height:18px;margin:0 6px 0 0;vertical-align:midd
 input[type=file]::file-selector-button{background:#39354d;color:white;border:0;border-radius:20px;padding:9px 14px;margin-right:12px;cursor:pointer}
 input[type=file]:hover::file-selector-button{background:#514b73}
 .editing{padding:clamp(16px,2vw,40px)}
+.gallery-editor h1{font-size:clamp(36px,5vw,76px);margin:8px 0;overflow-wrap:anywhere}
+.gallery-editor .row>div{min-width:0}
+.gallery-editor .selection-mark{display:grid;place-items:center}
+.gallery-editor .enlarge{margin-right:auto}
+.gallery-editor .tools{margin-top:10px}
+.gallery-editor .order-bar{margin-bottom:12px}
+.gallery-editor .order-bar p{flex:1;min-width:min(100%,240px)}
 .editing .portfolio-editor{width:100%;padding:clamp(12px,1.5vw,30px)}
 .page-details{display:grid;grid-template-columns:2fr 2fr 1fr;gap:16px;align-items:end}
 .page-details label{margin:0;min-width:0}
@@ -277,6 +287,7 @@ input[type=file]:hover::file-selector-button{background:#514b73}
 }
 
 #photo-order-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#edit-photos:empty{display:none}
 #edit-photos{
   display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));
   gap:16px;overflow-anchor:none;container-type:inline-size

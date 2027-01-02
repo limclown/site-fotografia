@@ -16,6 +16,7 @@ function fixture(mode='delivery') {
     portfolioAssets:()=>[],
     requireOwner(token){if (token!=='owner') throw new Error('Acesso negado')},
     update(id,changes){return Object.assign(item,changes)},
+    savePhotoOrder(gallery,photos){gallery.photos=photos},
     saveSelection(gallery,selected){gallery.selected=selected;return {selected}},
     confirmSelection(id,selected){assert.deepEqual(selected,item.selected);item.confirmed_at='agora'},
     attachFinal(id,source,path,name){
@@ -25,6 +26,41 @@ function fixture(mode='delivery') {
     sign:path=>path
   }
 }
+test('Só o fotógrafo pode salvar uma permutação completa da galeria atual',async()=>{
+  const db=fixture()
+  const item=db.all()[0]
+  item.photos.push({path:'outra',name:'segunda.jpg'})
+  const input={action:'orderGalleryPhotos',id:item.id,previous:['foto','outra'],photos:['outra','foto']}
+  await assert.rejects(handle(db,{action:'galleryEditor',id:item.id},'cliente'),/Acesso negado/)
+  await assert.rejects(handle(db,input,'cliente'),/Acesso negado/)
+  for(const photos of [['foto'],['foto','foto'],['outra','externa'],['foto','outra','externa']]) {
+    await assert.rejects(handle(db,{...input,photos},'owner'),/uma única vez/)
+  }
+  await handle(db,input,'owner')
+  assert.deepEqual(item.photos.map(photo=>photo.name),['segunda.jpg','original.jpg'])
+  await assert.rejects(handle(db,input,'owner'),/galeria mudou/)
+  item.deleting_at='agora'
+  await assert.rejects(handle(db,{action:'galleryEditor',id:item.id},'owner'),/indisponível/)
+})
+
+test('A ordem salva mantém a seleção, as finais correspondentes e a numeração da entrega',async()=>{
+  const db=fixture('selection')
+  const item=db.all()[0]
+  item.photos.push({path:'b'},{path:'c'})
+  item.selected=['foto','c']
+  item.finals=[{source_path:'foto',path:'final-a'},{source_path:'c',path:'final-c'}]
+  const input={action:'orderGalleryPhotos',id:item.id,previous:['foto','b','c'],photos:['c','b','foto']}
+  await handle(db,input,'owner')
+  const open=()=>handle(db,{action:'open',code:item.code})
+  assert.deepEqual((await open()).photos.map(photo=>photo.path),input.photos)
+  assert.deepEqual((await open()).selected,['foto','c'])
+  item.confirmed_at='agora'
+  item.delivered=true
+  assert.deepEqual((await open()).photos.map(photo=>photo.path),['final-c','final-a'])
+  await handle(db,{...input,previous:input.photos,photos:input.previous},'owner')
+  assert.deepEqual((await open()).photos.map(photo=>photo.path),['final-a','final-c'])
+})
+
 test('O portfólio respeita a publicação e omite link e seleção',async()=>{
   const db=fixture()
   assert.deepEqual(await handle(db,{action:'portfolio'}),[])

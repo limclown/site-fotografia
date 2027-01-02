@@ -417,7 +417,7 @@ async function admin(){
   if(!token) return ownerLogin()
   let items
   try{items=await api('list')}catch(error){logout();throw error}
-  app.innerHTML=`<section><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#agenda">Agenda e mensagens</a><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
+  app.innerHTML=`<section class="editing"><div class="row"><h1>Galerias</h1><div class="tools"><a class="pill" href="#agenda">Agenda e mensagens</a><a class="pill" href="#portfolio-editor">Editar páginas do portfólio</a><a class="action" href="#novo">Nova galeria +</a><button id="out">Sair</button></div></div>
     ${items.length?'':'Crie a primeira galeria para adicionar suas fotos.'}<div id="albums"></div></section>`+footer
   $('#out').onclick=logout
   for(const item of items){
@@ -430,6 +430,7 @@ async function admin(){
     el.innerHTML=`<small><button class="edit-category" title="Editar categoria">${escapeHtml(item.category)}</button> · ${item.photos.length} fotos · ${item.mode==='selection'?'Com seleção':'Entrega direta'}</small><h3>${escapeHtml(item.title)}</h3>
       <div class="tools"><button class="action add">Adicionar fotos</button><input type="file" multiple hidden accept="image/jpeg,image/webp,image/png">
       <button class="pill copy">Copiar link do cliente</button><button class="pill resend-code">Reenviar código para mim</button><button class="text rotate">Revogar link</button>
+      <a class="pill edit-gallery" href="#editar-galeria/${item.id}">Editar galeria</a>
       <button class="pill edit">Editar nome e categoria</button><button class="pill danger remove">Apagar galeria</button></div>
       <form class="rename-form" hidden><label>Nome da galeria<input name="title" required maxlength="60"></label>
       <label>Categoria exibida acima do título<input name="category" required maxlength="30" placeholder="Ex. Recap 2025"></label>
@@ -605,6 +606,71 @@ async function admin(){
     })
   }
 }
+function photoOrderCard(photo,index,portfolio=false) {
+  const row=document.createElement('div')
+  row.className='portfolio-photo-row'
+  row.innerHTML=`<div class="photo-grip"><button class="drag-photo" type="button" tabindex="-1" draggable="false"><span class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</span>
+    <strong>Foto ${pad(index+1)}</strong><span class="grip-label">⠿ Arrastar</span></button></div>
+    ${portfolio?`<div><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(photo.alt||'')}"></label></div>`:''}
+    <div class="tools">${portfolio?'<button type="button" class="pill set-cover">Definir capa</button>':'<button type="button" class="pill enlarge">Ampliar</button>'}
+    <button type="button" class="pill up" aria-label="Mover foto para antes" title="Mover para antes"></button>
+    <button type="button" class="pill down" aria-label="Mover foto para depois" title="Mover para depois"></button>
+    ${portfolio?'<button type="button" class="text remove-photo">Remover</button>':''}</div>`
+  return row
+}
+async function galleryEditor(id) {
+  if(!token) {location.hash='painel';return}
+  const album=await api('galleryEditor',{id})
+  if(location.hash!=='#editar-galeria/'+id) return
+  app.innerHTML=`<section class="editing gallery-editor">
+    <div class="row"><div><small>${escapeHtml(album.category)} · ${album.photos.length} fotos</small>
+    <h1>${escapeHtml(album.title)}</h1></div><a class="pill" href="#painel">Voltar às galerias</a></div>
+    <div class="row order-bar"><p>Arraste as fotos ou use as setas para mudar a ordem. O coração indica as fotos selecionadas pelo cliente.</p>
+      <button class="action" id="save-order" disabled>Salvar ordem</button></div>
+    <div id="photo-order-status" role="status"></div>
+    <div id="edit-photos"></div></section>`+footer
+  const list=$('#edit-photos'),save=$('#save-order')
+  const selected=new Set(album.selected)
+  const paths=()=>album.photos.map(photo=>photo.path)
+  let previous=paths()
+  for(const [i,photo] of album.photos.entries()) {
+    const row=photoOrderCard(photo,i)
+    if(selected.has(photo.path)) {
+      const heart=document.createElement('span')
+      heart.className='heart selection-mark'
+      heart.textContent='♥'
+      heart.setAttribute('aria-label','Selecionada pelo cliente')
+      row.querySelector('.drag-photo').append(heart)
+    }
+    row.querySelector('.enlarge').onclick=()=>showPhoto(album,album.photos.indexOf(photo))
+    list.append(row)
+  }
+  if(album.photos.length<2) {
+    save.closest('.order-bar').remove()
+    const message=document.createElement('p')
+    message.textContent='Adicione pelo menos duas fotos pelo painel para ordenar a galeria.'
+    list.before(message)
+    return
+  }
+  enablePhotoSorting(list,album.photos,(_,to)=>{
+    if(to===undefined) return
+    save.disabled=album.photos.every((photo,index)=>photo.path===previous[index])
+    save.textContent='Salvar ordem'
+  })
+  save.onclick=async()=>{
+    save.disabled=true
+    list.inert=true
+    const photos=paths()
+    try {
+      await api('orderGalleryPhotos',{id,previous,photos})
+      previous=photos
+      save.textContent='Ordem salva ✓'
+      notify('Ordem salva.')
+      await refreshPortfolio()
+    } catch(error) {notify(error.message);save.disabled=false}
+    finally {list.inert=false}
+  }
+}
 function logout(){
   token=null
   sessionStorage.removeItem('owner')
@@ -684,12 +750,21 @@ async function deletePortfolioPage(page) {
   try{await api('deletePortfolioPage',{key:page.key});await refreshPortfolio();await portfolioEditor();notify('Página movida para a lixeira.')}
   catch(error){notify(error.message)}
 }
-function enablePhotoSorting(list,photos) {
+function enablePhotoSorting(list,photos,render) {
   const status=$('#photo-order-status')
-  const rows=enableSorting(list,photos,'.drag-photo',(rows,to)=>{
-    updateCover(rows)
+  return enableSorting(list,photos,'.drag-photo',(rows,to)=>{
+    rows.forEach((row,index)=>{
+      row.querySelector('strong').textContent='Foto '+pad(index+1)
+      row.querySelector('.drag-photo').setAttribute('aria-label','Arrastar foto '+(index+1))
+      row.querySelector('.enlarge')?.setAttribute('aria-label','Ampliar foto '+(index+1))
+    })
     if(to!==undefined) status.textContent='Foto movida para a posição '+(to+1)+'.'
+    render(rows,to)
   })
+}
+function enablePortfolioPhotoSorting(list,photos) {
+  const status=$('#photo-order-status')
+  const rows=enablePhotoSorting(list,photos,updateCover)
   for(const row of rows) {
     row.querySelector('.set-cover').onclick=()=>{
       const index=rows.indexOf(row)
@@ -702,12 +777,10 @@ function enablePhotoSorting(list,photos) {
     const cover=photos.findIndex(photo=>photo.cover)
     rows.forEach((row,index)=>{
       const selected=index===Math.max(0,cover)
-      row.querySelector('strong').textContent='Foto '+pad(index+1)
       const button=row.querySelector('.set-cover')
       button.textContent=selected?'★ Capa':'Definir capa'
       button.setAttribute('aria-pressed',String(selected))
       row.classList.toggle('is-cover',selected)
-      row.querySelector('.drag-photo').setAttribute('aria-label','Arrastar foto '+(index+1))
     })
   }
 }
@@ -863,15 +936,7 @@ function editPortfolioPage(page,pages,pool) {
     for(const [index,entry] of draft.photos.entries()) {
       const photo=byRef.get(entry.ref)
       if(!photo) continue
-      const row=document.createElement('div')
-      row.className='portfolio-photo-row'
-      row.innerHTML=`<div class="photo-grip"><button class="drag-photo" type="button" tabindex="-1" draggable="false"><span class="picture">${visual(photo,'Foto '+pad(index+1),'thumb')}</span>
-        <strong>Foto ${pad(index+1)}</strong><span class="grip-label">⠿ Arrastar</span></button></div>
-        <div><label>Descrição acessível opcional<input maxlength="200" value="${escapeHtml(entry.alt)}"></label></div>
-        <div class="tools"><button type="button" class="pill set-cover">Definir capa</button>
-        <button type="button" class="pill up" aria-label="Mover foto para antes" title="Mover para antes"></button>
-        <button type="button" class="pill down" aria-label="Mover foto para depois" title="Mover para depois"></button>
-        <button type="button" class="text remove-photo">Remover</button></div>`
+      const row=photoOrderCard({...photo,alt:entry.alt},index,true)
       row.querySelector('input').oninput=e=>{entry.alt=e.target.value}
       row.querySelector('.remove-photo').onclick=()=>{sync();draft.photos.splice(draft.photos.indexOf(entry),1);render()}
       list.append(row)
@@ -882,7 +947,7 @@ function editPortfolioPage(page,pages,pool) {
         previewObserver.observe(picture)
       }
     }
-    enablePhotoSorting(list,draft.photos)
+    enablePortfolioPhotoSorting(list,draft.photos)
     const used=new Set(draft.photos.map(p=>p.ref))
     select.append(new Option('Selecione uma foto',''))
     for(const [index,photo] of pool.entries()) if(!used.has(photo.ref)) select.append(new Option(photo.sourceTitle+' · Foto '+pad(photo.number),String(index)))
@@ -989,6 +1054,7 @@ async function route(){
       return await agenda.thread(arg,page==='pedido')
     }
     if(page==='painel') return await admin()
+    if(page==='editar-galeria') return await galleryEditor(arg)
     if(page==='portfolio-editor') return await portfolioEditor()
     if(page==='novo') return form('Nova galeria','Sua galeria começa privada.',
       '<label>Nome da galeria<input name="title" required maxlength="60"></label><label>Categoria<input name="category" required maxlength="30" placeholder="Ex. Retratos"></label><label>Modo da galeria<select name="mode"><option value="selection">Com seleção do cliente</option><option value="delivery">Entrega direta de fotos prontas</option></select></label>',

@@ -30,9 +30,13 @@ test('ZIP transmite originais comprimidos, com nomes únicos e seguros',async()=
 test('Download ZIP exige link válido e entrega liberada',async()=>{
   const code='00000000-0000-4000-8000-000000000001'
   let delivered=false
+  const opened=[]
   const server=http.createServer((req,res)=>serveArchive(req,res,{
-    findArchive:()=>({title:'Teste',delivered,gallery_photos:[{path:'foto',name:'foto.jpg'}]}),
-    openOriginal:()=>Readable.from([Buffer.from('original')])
+    findArchive:()=>({title:'Teste',delivered,gallery_photos:[{path:'b.jpg'},{path:'a.jpg'}]}),
+    openOriginal:path=>{
+      opened.push(path)
+      return Readable.from([Buffer.from('original')])
+    }
   }))
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
   try{
@@ -45,6 +49,8 @@ test('Download ZIP exige link válido e entrega liberada',async()=>{
     assert.equal(response.status,200)
     assert.match(response.headers.get('content-type'),/application\/zip/)
     const zip=Buffer.from(await response.arrayBuffer())
+    assert.deepEqual(opened,['b.jpg','a.jpg'])
+    assert.equal(zip.readUInt16LE(zip.length-12),2)
     assert.equal(zip.readUInt32LE(0),0x04034b50)
     const nameLength=zip.readUInt16LE(26)
     assert.equal(zip.subarray(30,30+nameLength).toString(),'foto-001.jpg')

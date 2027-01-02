@@ -102,6 +102,11 @@ const db = {
   verifyEmail:()=>({connected:false,notice:'A conexão com a Zoho está disponível em produção.'}),
   requireOwner(value){if (value!==token) throw new Error('Entre novamente no painel.')},
   create(data){albums.unshift(data);return save(data)},
+  savePhotoOrder(item,photos){
+    if(item.deleting_at || item.photos.length!==photos.length) throw Error('Galeria alterada. Atualize a página.')
+    item.photos=photos
+    return save({})
+  },
   update(id,data){
     const item=albums.find(a=>a.id===id)
     if(!item || item.deleting_at) throw new Error('Galeria indisponível.')

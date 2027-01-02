@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: f46ea23b9bc5f7229297c7ed088a68dadb0c24ad34799af3f551ad90d56dcaf1 -->
+<!-- site-source-sha256: 0fe516807426f3337c30109a5cc4d7adad5ca7413b4be684e423f2f43bd5ea67 -->
 
 ## Navegação
 
@@ -19,6 +19,7 @@ Em todas as telas, inclusive no visualizador e no painel, o site cancela a abert
 | `#cliente` | Entrada do código de uma galeria |
 | `#galeria`/código | Cliente, seleção ou entrega da galeria |
 | `#painel` | Fotógrafo, acesso e gestão das galerias |
+| `#editar-galeria/ID` | Fotógrafo, ordenação das fotos de uma galeria em largura total |
 | `#novo` | Fotógrafo, criação de galeria |
 | `#portfolio-editor` | Fotógrafo, edição e organização do portfólio |
 | `#agenda` | Fotógrafo, pedidos e disponibilidade |
@@ -74,11 +75,21 @@ flowchart TD
   F --> G["Enviar finais ou usar originais"]
   G --> H["Liberar entrega"]
   B -->|Entrega direta| I["Enviar fotos prontas"]
+  C --> M["Editar galeria"]
+  I --> M
+  H --> M
+  M --> N["Arrastar as fotos ou usar setas"]
+  N --> O{"Salvar ordem com a lista atual?"}
+  O -->|Sim| P["Atualizar a ordem do cliente e da entrega"]
+  O -->|Galeria alterada| Q["Recarregar e revisar fotos"]
+  Q --> M
   I --> H
   H --> J["Mesmo link permite baixar fotos e ZIP"]
   A --> K["Enviar código e link ao fotógrafo"]
   K -->|Falha de e-mail| L["Galeria permanece salva e link pode ser copiado"]
 ```
+
+Em **Editar galeria**, o fotógrafo vê uma galeria por vez e pode ampliar cada foto. **Salvar ordem** exige a lista completa e mantém as seleções e as fotos finais vinculadas aos originais. A entrega numera os arquivos do ZIP na ordem salva. Uma página do portfólio com edição própria conserva a sequência definida pelo fotógrafo.
 
 O fotógrafo pode alterar nome e categoria, revogar o link, reenviar o código e apagar a galeria. A revogação gera outro código. A exclusão desativa o acesso e remove os arquivos relacionados. A publicação no portfólio exige uma ação explícita.
 
@@ -180,7 +191,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | --- | --- |
 | Autenticação | `login`, `requestLoginCode`, `verifyLoginCode`, `verifyEmail` |
 | Consulta pública | `catalog`, `portfolio`, `open`, `select`, `download` |
-| Galerias | `list`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
+| Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
 | Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `blockDate`, `blockDates`, `bookingStatus` |
