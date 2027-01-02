@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 6d6158b528f683fbecdec0013278d8bc3b0b6a917e674c3471885eae2682314e -->
+<!-- site-source-sha256: a26d10c7fac9684cbd0ef4ee4b83adcd55ad56ff178b499551bdc88c18844bcf -->
 
 ## Navegação
 

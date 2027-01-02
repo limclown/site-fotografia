@@ -102,7 +102,6 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
             <label class="accept-check"><input type="checkbox" id="booking-accept" required>
               <span>Li e aceito os termos de contratação, incluindo a condição de que a entrada confirmada de 30% não é reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e a proporcionalidade.</span>
             </label>
-            <p>Ao aceitar, registramos horário, IP, navegador e sistema para comprovar o aceite.</p>
             <p id="terms-status" role="status"></p>
           </div>
           <button type="submit" class="action" disabled>Solicitar agendamento</button>
@@ -209,7 +208,6 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         <label class="accept-check"><input type="checkbox" name="accepted" required>
           <span>Li e aceito os termos de contratação, incluindo a condição de que a entrada confirmada de 30% não é reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e a proporcionalidade.</span>
         </label>
-        <p>Ao aceitar, registramos horário, IP, navegador e sistema para comprovar o aceite.</p>
         <p id="existing-terms-status" role="status"></p>
         <button class="action" type="submit" disabled>Aceitar termos e voltar</button>
       </form>`:''}
