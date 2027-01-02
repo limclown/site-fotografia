@@ -1,5 +1,6 @@
 import {chatLog} from './lib/chat-log.js'
 import {receiptStore} from './lib/receipts.js'
+import {protectIdentity,openIdentity} from './lib/contractor-identity.js'
 // Simulador local. O painel só é servido na interface de loopback.
 import http from 'node:http'
 import {execFile} from 'node:child_process'
@@ -78,6 +79,12 @@ const db = {
   },
   inbox:()=>bookings.map(({access_hash,...item})=>({...item,photo_messages:messages.filter(m=>m.booking_id===item.id).slice(-1)})),
   getBooking:filter=>bookings.find(b=>Object.entries(filter).every(([key,value])=>b[key]===value)),
+  saveIdentity(item,identity,noticeVersion){
+    if(item.status!=='confirmed') throw Error('O pedido mudou.')
+    Object.assign(item,{contractor_identity:protectIdentity(identity,chatKey,item.id),
+      contractor_identity_at:new Date(Math.max(Date.now(),(Date.parse(item.contractor_identity_at)||0)+1)).toISOString(),contractor_notice_version:noticeVersion})
+  },
+  readIdentity:item=>item.contractor_identity?openIdentity(item.contractor_identity,chatKey,item.id):null,
   updateContract(item,patch,accepted=false){
     const current=bookings.find(b=>b.id===item.id)
     if(!current || current.status!=='pending' || current.quote?.id!==item.quote?.id || (accepted&&!current.rules_accepted_at))

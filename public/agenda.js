@@ -1,6 +1,7 @@
 import {chatMarkup,setupChat} from './chat.js'
-import {contractSections,termsVersion,entryCents,money} from './contract.js'
-const termsContent=()=>contractSections.map(([title,text])=>`<div><h2>${title}</h2><p>${text}</p></div>`).join('')
+import {sectionsForVersion,termsVersion,entryCents,money,identityNotice,identityNoticeVersion} from './contract.js'
+import {brazilianStates} from './contractor.js'
+const termsContent=version=>sectionsForVersion(version)?.map(([title,text])=>`<div><h2>${title}</h2><p>${text}</p></div>`).join('')
 const displayDay=day=>day.split('-').reverse().join('/')
 const states={pending:'Aguardando confirmação',confirmed:'Confirmado',cancelled:'Cancelado',blocked:'Bloqueado'}
 const formatTime=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Sao_Paulo'})
@@ -203,7 +204,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       <a class="text" href="${escapeHtml(context.returnHash)}">← ${context.type==='existing'||context.type==='read'&&context.returnHash!=='#contato'?'Voltar ao pedido':'Voltar ao agendamento'}</a>
       <small>Eventos e baladas</small><h1>Termos de <em>contratação</em></h1>
       <p>Leia as condições da cobertura antes de confirmar seu aceite.</p>
-      <div class="terms-sections">${termsContent()}</div>
+      <div class="terms-sections">${termsContent(context.version||termsVersion)||'<p>Esta versão dos termos não está disponível. Entre em contato com o fotógrafo.</p>'}</div>
       ${accepting?`<form id="terms-accept">
         <label class="accept-check"><input type="checkbox" name="accepted" required>
           <span>Li e aceito os termos de contratação, incluindo a condição de que a entrada confirmada de 30% não é reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e a proporcionalidade.</span>
@@ -374,14 +375,17 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       ${owner?`<p>${[item.phone,item.email].filter(Boolean).map(escapeHtml).join(' · ')}</p><div class="tools" id="booking-controls"></div>`:
         '<details class="private-link"><summary>Guardar link da conversa</summary><label>Link privado da conversa<input readonly></label><button class="pill" id="copy-link">Copiar link</button><p>Quem tiver este link poderá ler as mensagens e baixar os comprovantes. Guarde-o em segurança.</p></details><div id="client-cancel"></div>'}
       <div class="quote-panel" id="quote-panel"></div>
+      <div id="contractor-panel" hidden></div>
       <a class="pill" id="thread-terms" href="#termos-de-contratacao">Termos de contratação</a>
       ${owner?'<details class="booking-summary" id="acceptance-audit"><summary>Registro do aceite</summary><div></div></details>':''}
       <div class="row"><h2>Mensagens</h2><button class="pill" id="update-thread">Atualizar</button></div>
       ${chatMarkup}</div>`)
     const panel=find('.conversation'),form=find('#reply')
+    let lastBooking=item
     let termsNeedAcceptance=!owner && item.status==='pending' && (!item.rulesAcceptedAt || item.rulesVersion!==termsVersion)
     find('#thread-terms').onclick=()=>{
-      termsContext={type:termsNeedAcceptance?'existing':'read',returnHash:hash,key}
+      termsContext={type:termsNeedAcceptance?'existing':'read',returnHash:hash,key,
+        version:termsNeedAcceptance?termsVersion:lastBooking.rulesVersion||termsVersion}
     }
     if(!owner){
       const link=find('.private-link input')
@@ -404,13 +408,15 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     const chat=setupChat({panel,owner,key,api,notify,refresh})
     let previousState
     function show({booking,messages}){
+      lastBooking=booking
       chat.append(messages)
       termsNeedAcceptance=!owner && booking.status==='pending' && (!booking.rulesAcceptedAt || booking.rulesVersion!==termsVersion)
-      const state=JSON.stringify([booking.status,booking.quote,booking.rulesAcceptedAt,booking.rulesVersion,booking.entryVerifiedAt])
+      const state=JSON.stringify([booking.status,booking.quote,booking.rulesAcceptedAt,booking.rulesVersion,booking.entryVerifiedAt,booking.identityReceivedAt])
       if(previousState===state) return
       previousState=state
       find('#booking-status').textContent=states[booking.status]
       form.hidden=booking.status==='cancelled'
+      showContractor(booking)
       if(owner){
         const audit=find('#acceptance-audit>div'),evidence=booking.rulesAcceptanceEvidence
         if(!evidence) audit.textContent=booking.rulesAcceptedAt?'Aceite anterior sem dados técnicos registrados.':'Nenhum aceite registrado.'
@@ -508,12 +514,64 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
           button.onclick=()=>{
             if(status==='cancelled' && !confirm('Cancelar o pedido e encerrar o acesso do cliente? A reserva será retirada da disponibilidade.')) return
             busy(button,async()=>{
-              await api('bookingStatus',{id:value,status,quoteId:quote?.id,paymentVerified:verified?.checked===true})
+              const result=await api('bookingStatus',{id:value,status,quoteId:quote?.id,paymentVerified:verified?.checked===true})
+              if(status==='confirmed' && result.emailSent===false) notify('Reserva confirmada. O aviso por e-mail não foi enviado. Avise o cliente pelo link da conversa.')
               await refresh()
             })
           }
           controls.append(button)
         }
+      }
+    }
+    function showContractor(booking,editing=false){
+      const area=find('#contractor-panel')
+      area.hidden=booking.status!=='confirmed' && !(owner && booking.identityReceivedAt)
+      area.replaceChildren()
+      if(area.hidden) return
+      if(owner){
+        const identity=booking.identity
+        area.innerHTML=identity?`<details class="booking-summary"><summary>Dados do contratante</summary>
+          <dl class="acceptance-audit-list">${[
+            ['CPF',identity.cpf],['Logradouro',identity.address.street],['Número',identity.address.number],
+            ['Complemento',identity.address.complement],['Bairro',identity.address.district],
+            ['Cidade',identity.address.city],['Estado',identity.address.state],['CEP',identity.address.postalCode]
+          ].filter(([,value])=>value).map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('')}</dl>
+          <p>Recebidos em ${escapeHtml(formatTime.format(new Date(booking.identityReceivedAt)))} (Brasília).</p></details>`:
+          '<p>O contratante ainda não enviou o CPF e o endereço residencial.</p>'
+        return
+      }
+      if(booking.identityReceivedAt && !editing){
+        area.innerHTML='<p role="status">CPF e endereço residencial recebidos com segurança.</p><button type="button" class="pill">Corrigir dados</button>'
+        area.querySelector('button').onclick=()=>showContractor(booking,true)
+        return
+      }
+      area.innerHTML=`<form id="contractor-identity" autocomplete="off">
+        <h2>Dados do contratante</h2><p>Reserva confirmada. Informe seu CPF e endereço residencial para identificar o contratante.</p>
+        <label>CPF<input name="cpf" inputmode="numeric" maxlength="14" required></label>
+        <div class="contractor-fields">
+          <label>Logradouro<input name="street" maxlength="160" required></label>
+          <label>Número<input name="number" maxlength="24" required></label>
+          <label>Complemento · opcional<input name="complement" maxlength="80"></label>
+          <label>Bairro<input name="district" maxlength="100" required></label>
+          <label>Cidade<input name="city" maxlength="100" required></label>
+          <label>Estado<select name="state" required><option value="">Selecione</option>${brazilianStates.map(state=>`<option>${state}</option>`).join('')}</select></label>
+          <label>CEP · opcional<input name="postalCode" inputmode="numeric" maxlength="9"></label>
+        </div><p>${identityNotice}</p>
+        <label class="accept-check"><input name="notice" type="checkbox" required><span>Li o aviso sobre o uso dos meus dados.</span></label>
+        <button class="action" type="submit">Enviar dados</button>${editing?'<button class="pill" type="button" id="cancel-identity-edit">Voltar</button>':''}</form>`
+      const identityForm=area.querySelector('form')
+      if(editing) area.querySelector('#cancel-identity-edit').onclick=()=>showContractor(booking)
+      identityForm.onsubmit=event=>{
+        event.preventDefault()
+        const fields=Object.fromEntries(new FormData(identityForm))
+        const {cpf,street,number,complement,district,city,state,postalCode}=fields
+        busy(identityForm.querySelector('button'),async()=>{
+          await api('contractorIdentity',{...key,expectedIdentityAt:booking.identityReceivedAt||null,
+            noticeAcknowledged:identityForm.elements.notice.checked,noticeVersion:identityNoticeVersion,
+            identity:{cpf,address:{street,number,complement,district,city,state,postalCode}}})
+          identityForm.reset()
+          await refresh()
+        })
       }
     }
     show(data)

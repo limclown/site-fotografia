@@ -41,6 +41,8 @@ Configure `RECEIPT_ENCRYPTION_KEY` no servidor com pelo menos 32 bytes aleatóri
 
 ## Avisos da agenda
 
+A migração `20270102060000_identificacao_contratante.sql` deve ser aplicada no projeto Supabase do Limclown antes da publicação desta versão. Após a confirmação da reserva, o cliente recebe um aviso por e-mail e pode informar ou corrigir CPF e endereço residencial no link privado. Os dados são cifrados com a mesma origem de chave descrita acima. O painel autenticado do fotógrafo permite consultá-los. Pedidos de acesso, correção ou exclusão devem ser tratados pelo contato pics@limclown.com.br, considerando as obrigações legais de retenção.
+
 As regras de cobertura de eventos e baladas são aceitas ao marcar a caixa no formulário. O pedido guarda horário, versão e dados técnicos disponíveis do aceite. O fotógrafo pode consultar o registro no painel. Aceites antigos podem não ter dados técnicos. O fotógrafo informa o valor na confirmação, com entrada calculada em 30%. O cliente envia o comprovante e o fotógrafo verifica o pagamento antes de confirmar a data. As migrações `20270102020000_aceite_regras_agendamento.sql` e `20270102050000_evidencia_aceite.sql` devem ser aplicadas no Supabase antes de publicar esta versão.
 
 Pelo link privado da conversa, o cliente pode cancelar um pedido pendente ou confirmado. O site solicita confirmação, encerra o acesso do cliente e avisa o fotógrafo por e-mail. O cancelamento libera a data automaticamente, preservando outras reservas e bloqueios manuais. Eventuais restituições são avaliadas pelo fotógrafo conforme as regras e a legislação.

@@ -602,6 +602,13 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 }
 
 .conversation form{width:100%}
+#contractor-panel{margin:20px 0}
+#contractor-identity{padding:clamp(18px,3vw,28px);border:1px solid var(--line);border-radius:16px;background:#ffffff06}
+#contractor-identity h2{font-size:clamp(24px,3vw,32px)}
+.contractor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+#contractor-identity .accept-check{margin:16px 0}
+#cancel-identity-edit{margin-top:12px}
+@media(max-width:580px){.contractor-fields{grid-template-columns:1fr}}
 #reply .chat-tools .action{min-height:44px}
 @media(max-width:480px){
   #reply .chat-tools{gap:6px}
