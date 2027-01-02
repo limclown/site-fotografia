@@ -449,7 +449,6 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 .booking-terms-page h1{margin:8px 0 14px}
 .terms-sections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:26px 0}
 .terms-sections>div{min-width:0;padding:clamp(18px,2.5vw,26px);border-radius:16px;background:#ffffff08}
-.terms-sections>div:last-child:nth-child(odd){grid-column:1/-1}
 .terms-sections h2{font-size:clamp(23px,2.5vw,32px);margin:0 0 8px}
 .terms-sections p{margin:0;max-width:75ch}
 .booking-terms-page #terms-accept{
@@ -468,7 +467,6 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
 }
 @media(max-width:700px){
   .terms-sections{grid-template-columns:1fr;gap:10px}
-  .terms-sections>div:last-child:nth-child(odd){grid-column:auto}
 }
 @media(min-width:900px){
   .booking-header,.booking-flow{width:min(100%,1200px)}
@@ -488,6 +486,31 @@ section,.story h1,.story .label,#notice,.grid>.tile:nth-child(-n+9){animation:en
   .booking-contact{margin:0}
 }
 .agenda.booking-page{width:100%;max-width:none}
+.agenda.terms-page{width:100%;max-width:none}
+.terms-page .booking-terms-page{width:100%;max-width:none;margin-inline:0}
+.terms-page .terms-sections{gap:clamp(12px,1.2vw,22px)}
+.terms-page .terms-sections>div{padding:clamp(18px,1.7vw,28px)}
+.terms-page .terms-sections h2{font-size:clamp(23px,1.8vw,30px)}
+.terms-page .terms-sections p{font-size:clamp(15px,1vw,17px);line-height:1.6}
+@media(min-width:701px) and (max-width:1249px){
+  .terms-page .terms-sections>div:last-child:nth-child(odd){grid-column:1/-1}
+}
+@media(min-width:1250px) and (max-width:1749px){
+  .terms-page .terms-sections{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .terms-page .terms-sections>div{grid-column:span 2}
+  .terms-page .terms-sections>div:nth-child(3n+1):nth-last-child(4),
+  .terms-page .terms-sections>div:nth-child(3n+1):nth-last-child(4)~div,
+  .terms-page .terms-sections>div:nth-child(3n+1):nth-last-child(2),
+  .terms-page .terms-sections>div:nth-child(3n+1):nth-last-child(2)~div{grid-column:span 3}
+}
+@media(min-width:1750px){
+  .terms-page .terms-sections{grid-template-columns:repeat(12,minmax(0,1fr))}
+  .terms-page .terms-sections>div{grid-column:span 3}
+  .terms-page .terms-sections>div:nth-child(4n+1):nth-last-child(3),
+  .terms-page .terms-sections>div:nth-child(4n+1):nth-last-child(3)~div{grid-column:span 4}
+  .terms-page .terms-sections>div:nth-child(4n+1):nth-last-child(2),
+  .terms-page .terms-sections>div:nth-child(4n+1):nth-last-child(2)~div{grid-column:span 6}
+}
 .booking-page .booking-header,.booking-page .booking-flow{width:100%;max-width:none;margin-inline:0}
 .booking-page .booking-payment-note p,.booking-page .booking-terms-control,.booking-page .booking-fields p{max-width:78ch}
 @media(min-width:1500px){

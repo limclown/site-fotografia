@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 01d59ba34360ef8b91d628e7bb933e7f9b7820e9c8cfc2d97f59faa756c2b91a -->
+<!-- site-source-sha256: 245f1c55656070d0e0f6bd466b9a06937c45781fe3a68394e74975524409f887 -->
 
 ## Navegação
 
@@ -168,6 +168,8 @@ O calendário utiliza o horário de Brasília. O cliente solicita um dia por ped
 A agenda aproveita a largura disponível da tela, com as margens do cabeçalho. O calendário e o formulário ficam lado a lado em telas maiores e empilhados em telas menores. O formulário preserva os dados e a data selecionada ao abrir os termos. Os campos de contato e as seções dos termos se ajustam à largura da tela. A leitura fica na página de termos de contratação. O cliente marca a caixa de aceite no formulário. O servidor emite um recibo protegido com horário, versão, IP recebido, navegador, sistema, dispositivo e informações de idioma e fuso disponíveis. Ao enviar o pedido, o servidor vincula a evidência ao registro. O fotógrafo pode consultar os dados no pedido. Informações do navegador podem ser alteradas pelo cliente. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar os termos pela página de termos. Reservas já confirmadas permanecem válidas.
 
 Após a confirmação, o cliente é solicitado a informar CPF e endereço residencial na conversa privada. O servidor valida os dados, registra o aviso de uso e os cifra antes de gravar. O cliente pode corrigir os dados sem receber o conteúdo anterior pelo link. Somente o fotógrafo autenticado pode consultá-los. A versão 3 dos termos acrescenta as cláusulas de proteção dos dados e segurança no evento. Reservas confirmadas em versões anteriores mantêm seus termos originais.
+
+A página dos termos usa as margens do cabeçalho e distribui as cláusulas em uma a quatro colunas conforme a largura da tela. As últimas cláusulas se distribuem pela linha disponível.
 
 ## Agenda do fotógrafo e mensagens
 

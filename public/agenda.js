@@ -212,7 +212,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         <p id="existing-terms-status" role="status"></p>
         <button class="action" type="submit" disabled>Aceitar termos e voltar</button>
       </form>`:''}
-    </div>`)
+    </div>`,'terms-page')
     if(!accepting) return
     const form=find('#terms-accept'),check=form.elements.accepted,submit=form.querySelector('[type=submit]')
     const status=find('#existing-terms-status')
