@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {createHash,randomUUID} from 'node:crypto'
 import {handleBooking} from '../lib/bookings.js'
+import {termsVersion} from '../public/contract.js'
 
-const draft={action:'book',day:'2099-12-12',name:'Ana',email:'ana@example.org',details:'Retratos'}
+const draft={action:'book',day:'2099-12-12',name:'Ana',email:'ana@example.org',details:'Evento',
+  rulesAccepted:true,nonRefundableAcknowledged:true,termsVersion}
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function fixture(){

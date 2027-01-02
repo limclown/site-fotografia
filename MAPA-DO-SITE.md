@@ -2,7 +2,7 @@
 
 Este mapa descreve as páginas, os caminhos do fotógrafo e do cliente e a comunicação com a API. As rotas usam fragmentos após o endereço principal. Os valores entre sinais de menor e maior representam identificadores privados.
 
-<!-- site-source-sha256: 2801ca6cc078fbbe329f988c5f16abea6ec805867dc094a494a3d81c06200979 -->
+<!-- site-source-sha256: f2a0402b36ac3f23b8415d465e514ad6a40fb5cc50a1573db99d8cadb440bae5 -->
 
 ## Navegação
 
@@ -140,23 +140,24 @@ flowchart TD
   A["Contato"] --> B["Consultar datas ocupadas"]
   B --> C["Escolher dia disponível"]
   C --> D["Informar nome e e-mail, telefone opcional e detalhes"]
-  D --> E["Validar dia e salvar pedido pendente"]
+    D --> A1["Ler e aceitar todas as regras, incluindo a entrada"]
+    A1 --> E["Validar dia e salvar pedido pendente com versão e horário do aceite"]
   E --> F["Avisar fotógrafo por e-mail"]
   E --> G["Enviar link privado ao cliente"]
   G --> H["Abrir conversa e enviar mensagem"]
-    E --> Q["Fotógrafo informa orçamento individual"]
+    E --> Q["Fotógrafo informa apenas o valor ao confirmar a data"]
     Q --> R["Sistema calcula entrada de 30% e saldo"]
-    R --> S["Cliente lê as regras e aceita a versão do orçamento"]
+    R --> S["Cliente consulta o valor informado"]
     S --> T["Cliente combina pagamento e envia comprovante na conversa"]
     T --> U["Fotógrafo verifica a entrada e confirma a data"]
-    Q --> V["Alterar orçamento exige novo aceite"]
+    Q --> V["Alterar valor recalcula entrada e saldo"]
     V --> R
   E --> I["Se e-mail falhar, pedido continua salvo"]
 ```
 
 O calendário utiliza o horário de Brasília. O cliente solicita um dia por pedido. O servidor verifica a disponibilidade novamente. O código da conversa é aleatório e o banco guarda apenas seu resumo criptográfico.
 
-As regras de eventos e baladas aparecem no contato e na conversa. O orçamento não usa pacotes. O servidor registra a versão aceita e a verificação manual da entrada. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite e verificação do fotógrafo. Pedidos antigos confirmados permanecem válidos.
+As regras de eventos e baladas aparecem no formulário e na conversa. O aceite obrigatório é registrado ao solicitar a data, com versão e horário. O fotógrafo informa o valor individual ao confirmar. O saldo corresponde ao total menos a entrada arredondada em centavos. A confirmação exige aceite das regras e verificação manual da entrada. Pedidos antigos pendentes podem aceitar as regras na conversa. Reservas já confirmadas permanecem válidas.
 
 ## Agenda do fotógrafo e mensagens
 
@@ -212,7 +213,7 @@ Todas as ações abaixo chegam à API de galerias. O acesso administrativo exige
 | Galerias | `list`, `galleryEditor`, `orderGalleryPhotos`, `create`, `rename`, `rotate`, `resendGalleryCode`, `settings`, `confirmSelection`, `useOriginal`, `delete` |
 | Arquivos | `prepare`, `prepareFinal`, `attach`, `attachFinal`, `prepareDisplay` |
 | Portfólio | `portfolioEditor`, `orderPages`, `previewPortfolioPhoto`, `savePortfolioPage`, `removePortfolioPage`, `deletePortfolioPage`, `restorePortfolioPage`, `preparePortfolioUpload`, `attachPortfolioUpload` |
-  | Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus`, `setQuote`, `acceptQuote` |
+  | Agenda | `availability`, `book`, `inbox`, `thread`, `message`, `receipt`, `blockDate`, `blockDates`, `bookingStatus`, `setQuote`, `acceptRules` |
 
 O endpoint separado de arquivo em lote valida o código e a entrega antes de transmitir o ZIP. Os detalhes das regras estão em [REGRAS.md](REGRAS.md).
 

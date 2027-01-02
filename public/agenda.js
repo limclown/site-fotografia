@@ -1,6 +1,6 @@
 import {chatMarkup,setupChat} from './chat.js'
 import {contractSections,termsVersion,entryCents,money} from './contract.js'
-const termsMarkup=()=>`<details class="booking-terms"><summary>Regras de contratação · eventos e baladas</summary>
+const termsMarkup=(open=false)=>`<details class="booking-terms" ${open?'open':''}><summary>Regras de contratação · eventos e baladas</summary>
   <div>${contractSections.map(([title,text])=>`<h3>${title}</h3><p>${text}</p>`).join('')}</div></details>`
 const displayDay=day=>day.split('-').reverse().join('/')
 const states={pending:'Aguardando confirmação',confirmed:'Confirmado',cancelled:'Cancelado',blocked:'Bloqueado'}
@@ -67,9 +67,8 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       <div class="booking-layout">
         <div>
           <h2>Escolha uma data</h2><div class="calendar" id="calendar"><p role="status">Consultando a agenda…</p></div>
-          <p>O fotógrafo enviará um orçamento individual. A reserva exige aceite e entrada de 30%, com confirmação do pagamento pelo fotógrafo.</p>
+          <p>O fotógrafo informará o valor na confirmação. A reserva exige aceite das regras e entrada de 30%, com verificação do pagamento pelo fotógrafo.</p>
           <p><strong>Em caso de cancelamento pelo contratante, a entrada confirmada não é reembolsável, ressalvados os direitos legais de restituição e a proporcionalidade.</strong></p>
-          ${termsMarkup()}
           <a class="text" href="#conversa">Já tenho um link de atendimento ↗</a>
         </div>
         <form id="booking-form">
@@ -79,7 +78,9 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
           <label>Telefone ou WhatsApp<input type="tel" name="phone" maxlength="35" autocomplete="tel"></label>
           <p>O telefone é opcional. Você receberá um aviso por e-mail quando o fotógrafo responder.</p>
           <label>Sobre o evento<textarea name="details" required maxlength="1000" rows="4" placeholder="Nome do evento, endereço, horários, atrações e necessidades"></textarea></label>
-          <p>Enviar o pedido inicia o atendimento. A reserva será confirmada após o orçamento, o aceite e a verificação da entrada.</p>
+          ${termsMarkup(true)}
+          <label class="accept-check"><input name="rulesAccepted" type="checkbox" required> <span>Li e aceito todas as regras de contratação, incluindo a condição de entrada de 30% não reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais.</span></label>
+          <p>O fotógrafo informará o valor após a solicitação. O pagamento da entrada confirma a concordância com o valor informado.</p>
           <button class="action" disabled>Solicitar agendamento</button>
         </form>
       </div><div class="tools contact-links"><a href="mailto:${email}">${email} ↗</a>
@@ -100,7 +101,8 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
       const fields=Object.fromEntries(new FormData(form))
       submit.disabled=true
       try {
-        const {access,clientSent}=await api('book',{...fields,day})
+        const {access,clientSent}=await api('book',{...fields,day,rulesAccepted:fields.rulesAccepted==='on',
+          nonRefundableAcknowledged:fields.rulesAccepted==='on',termsVersion})
         deliveryNotice={access,clientSent}
         location.hash='conversa/'+access
       } catch(error) {
@@ -247,7 +249,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
     let previousState
     function show({booking,messages}){
       chat.append(messages)
-      const state=JSON.stringify([booking.status,booking.quote,booking.quoteAcceptedAt,booking.entryVerifiedAt])
+      const state=JSON.stringify([booking.status,booking.quote,booking.rulesAcceptedAt,booking.rulesVersion,booking.entryVerifiedAt])
       if(previousState===state) return
       previousState=state
       find('#booking-status').textContent=states[booking.status]
@@ -261,42 +263,42 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
           <dl><div><dt>Valor total</dt><dd>${money(quote.totalCents)}</dd></div>
           <div><dt>Entrada de 30%</dt><dd>${money(entryCents(quote.totalCents))}</dd></div>
           <div><dt>Saldo restante</dt><dd>${money(quote.totalCents-entryCents(quote.totalCents))}</dd></div></dl>
-          <p>${booking.quoteAcceptedAt?'Orçamento aceito em '+formatTime.format(new Date(booking.quoteAcceptedAt)):'Aguardando aceite do cliente.'}</p>
+          <p>${booking.rulesAcceptedAt?'Regras aceitas em '+formatTime.format(new Date(booking.rulesAcceptedAt)):'Aguardando aceite das regras.'}</p>
           ${booking.entryVerifiedAt?'<p>Entrada verificada pelo fotógrafo.</p>':''}`
       } else summary.textContent=booking.status==='pending'?'Aguardando orçamento do fotógrafo.':'Sem orçamento registrado neste pedido.'
       quotePanel.append(summary)
       if(owner && booking.status==='pending'){
+        const open=document.createElement('button')
+        open.type='button';open.className='pill';open.textContent=quote?'Alterar valor':'Confirmar data · informar valor'
         const edit=document.createElement('form')
-        edit.innerHTML=`<p>Referências opcionais para adicionais · hora extra R$ 200 e entrega urgente +30%. Informe os valores acordados nas condições.</p>
-          <label>Valor total em reais<input name="total" type="number" min="0.01" max="1000000" step="0.01" required></label>
-          <label>Condições da cobertura<textarea name="scope" maxlength="2000" rows="4" required placeholder="Horários, local, entrega e adicionais acordados"></textarea></label>
-          ${quote?'<p>Alterar o orçamento exige um novo aceite do cliente.</p>':''}
-          <button class="action">${quote?'Atualizar orçamento':'Enviar orçamento'}</button>`
+        edit.hidden=true
+        edit.innerHTML=`<label>Valor total em reais<input name="total" type="number" min="0.01" max="1000000" step="0.01" required></label>
+          <p>A entrada de 30% e o saldo serão calculados automaticamente.</p><button class="action">Enviar valor ao cliente</button>`
+        open.onclick=()=>{edit.hidden=!edit.hidden;if(!edit.hidden) edit.elements.total.focus()}
         edit.elements.total.value=quote?(quote.totalCents/100).toFixed(2):''
-        edit.elements.scope.value=quote?.scope||''
         edit.onsubmit=e=>{
           e.preventDefault()
           const button=edit.querySelector('button')
           busy(button,async()=>{
-            await api('setQuote',{id:value,totalCents:Math.round(Number(edit.elements.total.value)*100),scope:edit.elements.scope.value})
+            await api('setQuote',{id:value,totalCents:Math.round(Number(edit.elements.total.value)*100)})
             await refresh()
           })
         }
-        quotePanel.append(edit)
+        quotePanel.append(open,edit)
       }
-      if(!owner && booking.status==='pending' && quote && !booking.quoteAcceptedAt){
+      if(!owner && booking.status==='pending' && (!booking.rulesAcceptedAt || booking.rulesVersion!==termsVersion)){
         const accept=document.createElement('form')
-        accept.innerHTML=termsMarkup()+'<p><strong>Entrada de 30% não reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais e os limites de proporcionalidade.</strong></p><label class="accept-check"><input type="checkbox" required> <span>Li e aceito o orçamento e as regras. Ao pagar a entrada, concordo com a condição de não devolução, respeitados meus direitos legais.</span></label><button class="action">Aceitar orçamento</button>'
+        accept.innerHTML=termsMarkup(true)+'<label class="accept-check"><input type="checkbox" required> <span>Li e aceito todas as regras, incluindo a condição de entrada de 30% não reembolsável em caso de cancelamento pelo contratante, ressalvados os direitos legais.</span></label><button class="action">Aceitar regras</button>'
         accept.onsubmit=e=>{
           e.preventDefault()
           busy(accept.querySelector('button'),async()=>{
-            await api('acceptQuote',{...key,quoteId:quote.id,termsVersion:quote.termsVersion,accepted:true,nonRefundableAcknowledged:true})
+            await api('acceptRules',{...key,termsVersion,rulesAccepted:true,nonRefundableAcknowledged:true})
             await refresh()
           })
         }
         quotePanel.append(accept)
       }
-      if(!owner && booking.status==='pending' && booking.quoteAcceptedAt){
+      if(!owner && booking.status==='pending' && quote && booking.rulesAcceptedAt){
         const notice=document.createElement('p')
         notice.textContent='Combine o pagamento com o fotógrafo e envie o comprovante na conversa abaixo. A reserva aguarda verificação.'
         quotePanel.append(notice)
@@ -307,7 +309,7 @@ export function agendaUI({app,api,footer,escapeHtml,notify,email,instagram}) {
         if(booking.status==='cancelled') controls.textContent='Histórico somente para leitura. O link do cliente foi encerrado.'
         for(const [status,title] of [['confirmed','Confirmar data'],['cancelled','Cancelar pedido']]){
           if(booking.status==='cancelled' || booking.status===status) continue
-          if(status==='confirmed' && (!quote || !booking.quoteAcceptedAt)) continue
+          if(status==='confirmed' && (!quote || !booking.rulesAcceptedAt || booking.rulesVersion!==termsVersion)) continue
           const button=document.createElement('button')
           button.className=status==='confirmed'?'action':'pill'
           button.textContent=title

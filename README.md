@@ -41,7 +41,7 @@ Configure `RECEIPT_ENCRYPTION_KEY` no servidor com pelo menos 32 bytes aleatóri
 
 ## Avisos da agenda
 
-As regras de cobertura de eventos e baladas são exibidas na agenda. A entrada corresponde a 30% do orçamento individual. O cliente aceita o orçamento na conversa privada e envia o comprovante. O fotógrafo verifica o pagamento e confirma a data manualmente. A migração `20270102010000_contratos_agenda.sql` deve ser aplicada no Supabase antes de publicar esta versão.
+As regras de cobertura de eventos e baladas são aceitas ao solicitar a data. O fotógrafo informa o valor na confirmação, com entrada calculada em 30%. O cliente envia o comprovante e o fotógrafo verifica o pagamento antes de confirmar a data. A migração `20270102020000_aceite_regras_agendamento.sql` deve ser aplicada no Supabase antes de publicar esta versão.
 
 Use **Verificar e-mail** na agenda para testar a autenticação da Zoho sem enviar mensagens. Para confirmar a entrega, confira o recebimento dos avisos em um agendamento autorizado.
 
